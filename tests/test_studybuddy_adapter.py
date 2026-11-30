@@ -136,7 +136,7 @@ def test_map_sources_empty_list() -> None:
 def studybuddy() -> Iterator[respx.MockRouter]:
     """A fake studybuddy that responds to requests"""
 
-    with respx.mock(base_url=BASE) as mock:
+    with respx.mock(base_url=BASE, assert_all_called=False) as mock:
         mock.post("/auth/login", name="login").mock(
             return_value=httpx.Response(
                 201, json={"access_token": "abc123", "token_type": "bearer"}
@@ -196,3 +196,76 @@ async def test_ask_sends_question_unchanged(
 
     message_request = studybuddy["message"].calls.last.request
     assert json.loads(message_request.content) == {"content": question}
+
+
+async def test_ask_http_error_on_message(settings: Settings, studybuddy: respx.MockRouter) -> None:
+    studybuddy["message"].mock(return_value=httpx.Response(500, text="boom"))
+
+    async with StudyBuddyAdapter(settings) as adapter:
+        response = await adapter.ask(CaseInput(question="What is Newton's second law?"))
+
+    assert response.status == "http_error"
+    assert response.http_status == 500
+    assert response.error is not None and response.error.startswith("HTTP 500")
+
+
+async def test_ask_http_error_on_conversation(
+    settings: Settings, studybuddy: respx.MockRouter
+) -> None:
+    studybuddy["conversation"].mock(return_value=httpx.Response(500, text="boom"))
+
+    async with StudyBuddyAdapter(settings) as adapter:
+        response = await adapter.ask(CaseInput(question="What is Newton's Third Law"))
+
+    assert response.status == "http_error"
+    assert response.http_status == 500
+    assert studybuddy["message"].called is False
+
+
+async def test_ask_timeout(settings: Settings, studybuddy: respx.MockRouter) -> None:
+    studybuddy["message"].mock(side_effect=httpx.ReadTimeout("slow"))
+    async with StudyBuddyAdapter(settings) as adapter:
+        response = await adapter.ask(CaseInput(question="What is Newton's Third Law"))
+
+    assert response.status == "timeout"
+    assert response.http_status is None
+
+
+async def test_ask_transport_error_when_studybuddy_is_down(
+    settings: Settings, studybuddy: respx.MockRouter
+) -> None:
+    studybuddy["login"].mock(side_effect=httpx.ConnectError("refused"))
+
+    async with StudyBuddyAdapter(settings) as adapter:
+        response = await adapter.ask(CaseInput(question="What is Newton's Third Law"))
+
+    assert response.status == "transport_error"
+
+
+async def test_ask_relogs_in_once_after_401(
+    settings: Settings, studybuddy: respx.MockRouter
+) -> None:
+    studybuddy["conversation"].mock(
+        side_effect=[httpx.Response(401), httpx.Response(201, json={"id": 17, "document_id": 4})]
+    )
+
+    async with StudyBuddyAdapter(settings) as adapter:
+        response = await adapter.ask(CaseInput(question="What is Newton's Third Law?"))
+
+    assert response.status == "ok"
+    assert studybuddy["login"].call_count == 2
+    assert studybuddy["conversation"].call_count == 2
+
+
+async def test_ask_raises_after_second_401(
+    settings: Settings, studybuddy: respx.MockRouter
+) -> None:
+    studybuddy["conversation"].mock(return_value=httpx.Response(401))
+
+    with pytest.raises(
+        StudyBuddyAuthError, match=r"/conversations/ rejected after re-login \(HTTP 401\)"
+    ):
+        async with StudyBuddyAdapter(settings) as adapter:
+            await adapter.ask(CaseInput(question="What is Newton's Third Law?"))
+
+    assert studybuddy["login"].call_count == 2
