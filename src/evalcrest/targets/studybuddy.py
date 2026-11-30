@@ -1,5 +1,5 @@
 import time
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -11,6 +11,9 @@ class StudyBuddyAuthError(Exception):
     """Login failed or was rejected. The configuration is wrong; stop the run"""
 
     pass
+
+
+FailureStatus = Literal["timeout", "http_error", "transport_error"]
 
 
 class StudyBuddyAdapter:
@@ -57,36 +60,69 @@ class StudyBuddyAdapter:
         self._token = response.json()["access_token"]
 
     async def ask(self, case_input: CaseInput) -> TargetResponse:
+        start = time.perf_counter()
+        try:
+            conversation = await self._post(
+                "/conversations/",
+                {"document_id": self._settings.studybuddy_document_id},
+            )
+            if conversation.is_error:
+                return self._http_error(conversation, start)
+
+            conversation_id = conversation.json()["id"]
+            message = await self._post(
+                f"/conversations/{conversation_id}/messages",
+                {"content": case_input.question},
+            )
+            if message.is_error:
+                return self._http_error(message, start)
+        except httpx.TimeoutException:
+            timeout = self._settings.studybuddy_timeout_s
+            return self._failure("timeout", f"timed out after {timeout}s", start)
+        except httpx.TransportError as exc:
+            return self._failure("transport_error", str(exc) or type(exc).__name__, start)
+        except httpx.HTTPStatusError as exc:
+            return self._http_error(exc.response, start)
+
+        body = message.json()
+        return TargetResponse(
+            status="ok",
+            http_status=message.status_code,
+            answer=body["content"],
+            citations=map_sources(body.get("sources", [])),
+            latency_ms=_elapsed_ms(start),
+        )
+
+    def _failure(
+        self, status: FailureStatus, error: str, start: float, http_status: int | None = None
+    ) -> TargetResponse:
+        return TargetResponse(
+            status=status, http_status=http_status, error=error, latency_ms=_elapsed_ms(start)
+        )
+
+    def _http_error(self, response: httpx.Response, start: float) -> TargetResponse:
+        error = f"HTTP {response.status_code}: {response.text[:200]}"
+        return self._failure("http_error", error, start, http_status=response.status_code)
+
+    async def _post(self, path: str, payload: dict[str, Any]) -> httpx.Response:
+        """POST with the auth token; on 401/403 log in again once and retry."""
         if self._token is None:
             await self.login()
 
         headers = {"Authorization": f"Bearer {self._token}"}
 
-        response = await self._client.post(
-            "/conversations/",
-            json={"document_id": self._settings.studybuddy_document_id},
-            headers=headers,
-        )
+        response = await self._client.post(path, json=payload, headers=headers)
 
-        conversation_id = response.json()["id"]
+        if response.status_code in (401, 403):
+            await self.login()
+            headers = {"Authorization": f"Bearer {self._token}"}
+            response = await self._client.post(path, json=payload, headers=headers)
+            if response.status_code in (401, 403):
+                raise StudyBuddyAuthError(
+                    f"{path} rejected after re-login (HTTP {response.status_code})"
+                )
 
-        start_time = time.perf_counter()
-        response = await self._client.post(
-            f"/conversations/{conversation_id}/messages",
-            json={"content": case_input.question},
-            headers=headers,
-        )
-        latency_ms = int((time.perf_counter() - start_time) * 1000)
-
-        body = response.json()
-
-        return TargetResponse(
-            status="ok",
-            http_status=response.status_code,
-            answer=body["content"],
-            citations=map_sources(body.get("sources", [])),
-            latency_ms=latency_ms,
-        )
+        return response
 
 
 def map_sources(sources: list[dict[str, Any]]) -> list[Citation]:
@@ -102,3 +138,7 @@ def map_sources(sources: list[dict[str, Any]]) -> list[Citation]:
             source_id = source.get("link") or source.get("source_url") or f"{source_type}:unknown"
             citations.append(Citation(source_id=source_id))
     return citations
+
+
+def _elapsed_ms(start: float) -> int:
+    return int((time.perf_counter() - start) * 1000)
