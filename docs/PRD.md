@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Evalcrest — a multi-agent QA system for LLM applications |
 | **Owner** | Yahia Tamer Nour |
-| **Status** | Draft v0.1 |
-| **Last updated** | 2026-10-29 |
+| **Status** | Draft v0.2 (M0 done) |
+| **Last updated** | 2026-12-01 |
 | **Related docs** | [Architecture.md](./Architecture.md) · [Agents.md](./Agents.md) · [Design.md](./Design.md) |
 
 ---
@@ -106,12 +106,18 @@ Phases follow the IBM RAG & Agentic AI certificate. Dates after the MVP are esti
 
 | Milestone | Target date | Scope | Exit criteria |
 |---|---|---|---|
-| **M0 — Foundations** | Oct 2026 | Repo, CI, Postgres, LangGraph state schema, target registry, StudyBuddy eval endpoints | `evalcrest target check studybuddy` passes against local StudyBuddy |
-| **M1 — Design & Run** (Course 7) | Nov 2026 | Test Designer (normal + edge), Runner, YAML suites, CLI | ≥ 40 approved normal cases run end to end, results stored |
+| **M0 — Foundations** | Oct 2026 · **done 1 Dec 2026** | Repo, CI, Postgres (provisioned), core state models, StudyBuddy adapter, `target check` CLI | `evalcrest target check studybuddy` passes against local StudyBuddy ✅ |
+| **M1 — Design & Run** (Course 7) | Nov 2026 | Test Designer (normal + edge), Runner, YAML suites, CLI, target registry, StudyBuddy `/version` and corpus export | ≥ 40 approved normal cases run end to end, results stored |
 | **M2 — MVP** | **31 Dec 2026** | Baseline Judge (4 criteria), adversarial starter set, HTML report, one-command pipeline | See [§6.1](#61-mvp-acceptance-criteria) |
-| **M3 — Diagnose** (Course 8) | Jan 2027 (est.) | Diagnostician, judge calibration, CrewAI/AG2 comparison (BeeAI optional) | Orchestration ADR with measured comparison; diagnosis accuracy measured on FaultyBuddy |
+| **M3 — Diagnose** (Course 8) | Jan 2027 (est.) | Diagnostician, judge calibration, CrewAI/AG2 comparison (BeeAI optional), StudyBuddy eval mode (white-box) | Orchestration ADR with measured comparison; diagnosis accuracy measured on FaultyBuddy |
 | **M4 — v1** (Course 9) | Feb 2027 (est.) | MCP target adapter, AWS deployment, nightly runs, CI gate on StudyBuddy PRs | Gate runs on every StudyBuddy PR; nightly run on AWS publishes a report |
 | **M5 — v2** | **Mar 2027** | Measured results in README, before/after fixes, trend history | All four headline numbers published with method and sample size |
+
+**Change log**
+- **2026-12-01, M0 closed one month late.** It was planned for October, and coursework paused work through November. Three items moved:
+  - The target registry and StudyBuddy's `/version` and corpus export moved to M1. The Runner and the Test Designer are the first to need them.
+  - StudyBuddy's eval mode moved to M3. Only the Diagnostician and white-box faithfulness need retrieved chunks and trace IDs.
+  - The M1 date and the MVP scope are being re-planned around December's coursework. This table will be updated when that plan is agreed.
 
 ### 6.1 MVP acceptance criteria
 
@@ -285,7 +291,7 @@ To be tested at grey-box and white-box level, StudyBuddy needs a few small, test
 
 | # | Change | Why |
 |---|---|---|
-| 1 | Chat endpoint returns `answer` plus `citations[]` with stable `source_id`s (document ID + chunk or page). | Citation accuracy needs IDs, not just titles. |
+| 1 | Chat endpoint returns `answer` plus `citations[]` with stable `source_id`s (document ID + chunk or page). | Citation accuracy needs IDs, not just titles. **Met in M0 without changing StudyBuddy:** its `sources` already carry `filename` and `page`, and the adapter builds IDs such as `physics_notes.pdf:p2` from them. |
 | 2 | **Eval mode** — when a valid `X-Eval-Key` header is sent (staging/test only), the response also includes `retrieved[]` (`source_id`, `rank`, `score`) and `trace_id`. | Faithfulness and root-cause diagnosis need the retrieved context. |
 | 3 | `GET /version` returns git SHA plus key config (model, chunk size, `k`). | Reproducibility and before/after comparisons. |
 | 4 | Corpus export: document list and chunk IDs used by the index (or raw files plus chunking config). | The Test Designer must cite the same IDs the target uses. |
