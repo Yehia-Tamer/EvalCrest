@@ -5,38 +5,11 @@ from typing import Any
 import httpx
 import pytest
 import respx
+from conftest import BASE, NEWTON_REPLY
 
 from evalcrest.config import Settings
 from evalcrest.graph.state import CaseInput, Citation
 from evalcrest.targets.studybuddy import StudyBuddyAdapter, StudyBuddyAuthError, map_sources
-
-BASE = "http://test"
-
-NEWTON_REPLY = {
-    "id": 9,
-    "role": "assistant",
-    "content": "Newton's Second Law states that F = ma.",
-    "timestamp": "2026-10-26T08:09:15.769638",
-    "sources": [
-        {"source_type": "pdf", "filename": "physics_notes.pdf", "page": 2},
-        {"source_type": "pdf", "filename": "physics_notes.pdf", "page": 5},
-        {"source_type": "pdf", "filename": "physics_notes.pdf", "page": 1},
-        {"source_type": "pdf", "filename": "physics_notes.pdf", "page": 4},
-        {"source_type": "pdf", "filename": "physics_notes.pdf", "page": 3},
-    ],
-}
-
-
-@pytest.fixture
-def settings() -> Settings:
-    """Return a valid Settings object."""
-    return Settings(
-        _env_file=None,
-        studybuddy_url=BASE,
-        studybuddy_username="test-user",
-        studybuddy_password="not-a-real-password",
-        studybuddy_document_id=4,
-    )
 
 
 @respx.mock
