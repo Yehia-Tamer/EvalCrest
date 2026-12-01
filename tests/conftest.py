@@ -22,6 +22,8 @@ NEWTON_REPLY = {
     ],
 }
 
+PASSWORD = "not-a-real-password"
+
 
 @pytest.fixture
 def settings() -> Settings:
@@ -30,7 +32,7 @@ def settings() -> Settings:
         _env_file=None,
         studybuddy_url=BASE,
         studybuddy_username="test-user",
-        studybuddy_password="not-a-real-password",
+        studybuddy_password=PASSWORD,
         studybuddy_document_id=4,
     )
 
