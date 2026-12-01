@@ -5,7 +5,7 @@ from typing import Any
 import httpx
 import pytest
 import respx
-from conftest import BASE, NEWTON_REPLY
+from conftest import BASE, NEWTON_REPLY, PASSWORD
 
 from evalcrest.config import Settings
 from evalcrest.graph.state import CaseInput, Citation
@@ -72,7 +72,7 @@ async def test_login_rejected_raises_without_leaking_password(settings: Settings
             StudyBuddyAuthError, match="login rejected for user 'test-user'"
         ) as exc_info:
             await adapter.login()
-    assert "not-a-real-password" not in str(exc_info.value)
+    assert PASSWORD not in str(exc_info.value)
 
 
 @pytest.mark.parametrize(
