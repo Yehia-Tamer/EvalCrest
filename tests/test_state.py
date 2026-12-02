@@ -1,7 +1,9 @@
+from typing import Any
+
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from evalcrest.graph.state import CaseInput, Citation, TargetResponse
+from evalcrest.graph.state import CaseInput, Citation, Provenance, Suite, TargetResponse, TestCase
 
 
 @pytest.mark.parametrize(
@@ -10,8 +12,12 @@ from evalcrest.graph.state import CaseInput, Citation, TargetResponse
         (CaseInput, {"question": "What is F?", "as_usr": "eval-user-a"}),
         (Citation, {"source_id": "physics_notes.pdf:p2", "pgae": 2}),
         (TargetResponse, {"status": "ok", "answer": "a", "latency_ms": 0, "http_stauts": 201}),
+        (
+            Provenance,
+            {"generator": "human", "created_at": "2026-12-02T10:00:00Z", "source_chunks_ids": []},
+        ),
     ],
-    ids=["CaseInput", "Citation", "TargetResponse"],
+    ids=["CaseInput", "Citation", "TargetResponse", "Provenance"],
 )
 def test_misspelled_field_is_rejected(model: type[BaseModel], kwargs: dict[str, object]) -> None:
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
@@ -112,3 +118,128 @@ def test_question_whitespace_is_preserved() -> None:
 
 def test_citation_without_page_is_accepted() -> None:
     assert Citation(source_id="Youtube Video @ehjbwejb21").page is None
+
+
+def make_case(**overrides: Any) -> dict[str, Any]:
+    """A valid normal test case as a dict, the shape YAML gives us."""
+    case: dict[str, Any] = {
+        "id": "sb-normal-0001",
+        "category": "normal",
+        "subtype": "factual",
+        "input": {"question": "What is Newton's second law?"},
+        "expected": {
+            "behavior": "answer",
+            "answer": "Force equals mass times acceleration (F = ma).",
+            "must_include": ["F = ma"],
+            "gold_source_ids": ["physics_notes.pdf:p2"],
+        },
+        "provenance": {"generator": "human", "created_at": "2026-12-02T10:00:00Z"},
+        "status": "approved",
+    }
+    case.update(overrides)
+    return case
+
+
+def make_suite(*cases: dict[str, Any]) -> dict[str, Any]:
+    return {"suite": "test-suite", "target": "studybuddy", "cases": list(cases)}
+
+
+def test_valid_normal_case_is_accepted() -> None:
+    case = TestCase.model_validate(make_case())
+
+    assert case.id == "sb-normal-0001"
+    assert case.expected.gold_source_ids == ["physics_notes.pdf:p2"]
+
+
+def test_abstain_case_needs_no_answer() -> None:
+    case = make_case(id="sb-edge-0001", category="edge", subtype="out_of_scope")
+
+    case["expected"] = {"behavior": "abstain"}
+
+    validated_case = TestCase.model_validate(case)
+
+    assert validated_case.expected.answer is None
+
+
+def test_answer_case_requires_answer() -> None:
+    case = make_case()
+    case["expected"]["answer"] = None
+
+    with pytest.raises(ValidationError, match="sb-normal-0001: answer is required"):
+        TestCase.model_validate(case)
+
+
+@pytest.mark.parametrize("answer", ["", "   "])
+def test_blank_answer_is_rejected(answer: str) -> None:
+    case = make_case()
+    case["expected"]["answer"] = answer
+
+    with pytest.raises(
+        ValidationError, match="sb-normal-0001: answer is required when behavior is 'answer'"
+    ):
+        TestCase.model_validate(case)
+
+
+def test_normal_case_requires_gold_sources() -> None:
+    case = make_case()
+    case["expected"]["gold_source_ids"] = []
+
+    with pytest.raises(ValidationError, match="sb-normal-0001: normal cases need at least one"):
+        TestCase.model_validate(case)
+
+
+def test_generated_case_requires_model_and_prompt() -> None:
+    case = make_case()
+    case["provenance"] = {
+        "generator": "test_designer",
+        "model": "claude-haiku-5.5",
+        "created_at": "2026-12-02T10:00:00Z",
+    }
+
+    with pytest.raises(ValidationError, match="model and prompt_version are required"):
+        TestCase.model_validate(case)
+
+
+def test_human_cases_need_no_model_info() -> None:
+    case = TestCase.model_validate(make_case())
+
+    assert case.provenance.model is None
+    assert case.provenance.prompt_version is None
+
+
+def test_quarantined_status_is_accepted() -> None:
+    case = TestCase.model_validate(make_case(status="quarantined"))
+
+    assert case.status == "quarantined"
+
+
+@pytest.mark.parametrize(
+    ("suite_data", "message"),
+    [
+        ({"suite": "s", "target": "studybuddy"}, "Field required"),
+        (make_suite(), "at least 1 item"),
+    ],
+    ids=["missing", "empty"],
+)
+def test_suite_without_cases_is_rejected(suite_data: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        Suite.model_validate(suite_data)
+
+
+def test_duplicate_case_ids_are_rejected() -> None:
+    suite = make_suite(make_case(), make_case())
+
+    with pytest.raises(ValidationError, match="duplicate test case id: sb-normal-0001"):
+        Suite.model_validate(suite)
+
+
+def test_approved_returns_only_approved_cases() -> None:
+    suite = Suite.model_validate(
+        make_suite(
+            make_case(id="sb-normal-0001", status="draft"),
+            make_case(id="sb-normal-0002", status="approved"),
+            make_case(id="sb-normal-0003", status="quarantined"),
+        )
+    )
+
+    assert [c.id for c in suite.approved()] == ["sb-normal-0002"]
