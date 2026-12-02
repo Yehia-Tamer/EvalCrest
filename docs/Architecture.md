@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.1 |
-| **Last updated** | 2026-10-29 |
+| **Status** | Draft v0.2 (M0 built) |
+| **Last updated** | 2026-12-01 |
 | **Related docs** | [PRD.md](./PRD.md) · [Agents.md](./Agents.md) · [Design.md](./Design.md) |
 
 This document describes how Evalcrest is built: its components, how the agents are orchestrated, the shared state and data model, how it talks to target apps, how the CI gate works, and how it is deployed. *What* the product must do lives in the PRD; *how each agent behaves* lives in Agents.md.
@@ -181,8 +181,9 @@ class TestCase(BaseModel):
     status: Literal["draft", "approved", "quarantined"]
 
 class Citation(BaseModel):
-    source_id: str
+    source_id: str                    # e.g. "physics_notes.pdf:p2"
     title: str | None = None
+    page: int | None = None           # 1-based, PDF sources only
 
 class RetrievedChunk(BaseModel):
     source_id: str
@@ -199,6 +200,7 @@ class TargetResponse(BaseModel):
     trace_id: str | None = None
     latency_ms: int
     attempts: int
+    error: str | None = None          # required when status != "ok"
     raw_ref: str                      # pointer to the raw payload row in Postgres
 
 class Judgment(BaseModel):
@@ -255,6 +257,8 @@ class EvalRunState(TypedDict):
     report_paths: dict[str, str]
     errors: Annotated[list[str], operator.add]
 ```
+
+**Built so far (M0):** `CaseInput` (`question`, `as_user`), `Citation` and `TargetResponse`, with validators: a question can't be blank, an `ok` response needs an answer, and any other status needs an `error`. `TargetResponse.retrieved`, `trace_id` and `raw_ref` arrive with StudyBuddy's eval mode and the Runner. The remaining models and `EvalRunState` are added by the milestone that first needs them.
 
 **State rules**
 
@@ -340,6 +344,8 @@ class TargetAdapter(Protocol):
     async def get_trace(self, trace_id: str) -> "Trace | None": ... # white-box only
 ```
 
+**Status (M0):** this Protocol isn't written yet. The one adapter that exists, `StudyBuddyAdapter` ([§8.2](#82-studybuddy-adapter-mvp--coded)), has `health() -> bool` and `ask(case_input)`, with no session or version calls. The Protocol will be extracted from it when the Runner needs a common interface (M1). Extracting it from working code is more reliable than designing it for a single target in advance.
+
 ### 8.1 Capability levels
 
 | Level | Target exposes | Unlocks |
@@ -348,40 +354,62 @@ class TargetAdapter(Protocol):
 | **Grey-box** | + citations with stable source IDs | + citation accuracy; faithfulness judged against the *cited* source text from the corpus |
 | **White-box** | + retrieved chunks with ranks, trace ID | + faithfulness against what was *actually retrieved*, root-cause diagnosis |
 
-StudyBuddy is integrated at **white-box** level through its eval mode ([PRD §12](./PRD.md#12-target-integration-requirements-studybuddy)).
+StudyBuddy is integrated at **grey-box** level today: its answers include sources, which the adapter maps to stable source IDs. It moves to **white-box** once its eval mode returns retrieved chunks and a trace ID ([PRD §12](./PRD.md#12-target-integration-requirements-studybuddy), change 2).
 
-### 8.2 HTTP adapter (MVP) — configured, not coded
+### 8.2 StudyBuddy adapter (MVP) — coded
 
-A new HTTP target is described in `evalcrest.yaml`, with a request template and JSONPath response mapping:
+`src/evalcrest/targets/studybuddy.py` is a dedicated adapter, not a generic HTTP adapter driven by a request template ([ADR-011](#17-architecture-decisions)). The endpoints and payloads it uses are recorded in [studybuddy-contract.md](./studybuddy-contract.md).
+
+**Request flow**
+
+| Step | Request | Notes |
+|---|---|---|
+| Health | `GET /` | 5 s timeout; healthy only on `200`. This is a shallow check: it proves the API process is up, not that its database works. |
+| Login | `POST /auth/login`, form fields `username`, `password` | Once per adapter instance; the token is kept in memory. A `401`/`403` raises `StudyBuddyAuthError`, whose message names the user but never the password. |
+| Conversation | `POST /conversations/` `{document_id}` | Bearer token |
+| Message | `POST /conversations/{id}/messages` `{content}` | The question is sent unchanged, including whitespace |
+
+**Failures are data.** `ask()` returns a `TargetResponse` for every per-case failure, so one bad request can't stop a run:
+
+| Situation | Result |
+|---|---|
+| Both calls succeed | `ok` with answer and citations |
+| `4xx`/`5xx` on either call | `http_error`, with `http_status` and the first 200 characters of the body |
+| Timeout | `timeout` |
+| Connection error, including during login | `transport_error` |
+| `401`/`403` | Log in again once and resend. A second `401`/`403` raises `StudyBuddyAuthError`, because it means the configuration is wrong and the run should stop. |
+
+**Source mapping** turns StudyBuddy's `sources` into stable citation IDs:
+
+| `source_type` | `source_id` |
+|---|---|
+| `pdf` | `{filename}:p{page}`, with `page` also set, e.g. `physics_notes.pdf:p2` |
+| `pptx` | `slide{slide}` |
+| anything else | `link`, else `source_url`, else `{source_type}:unknown` |
+
+**Configuration.** `Settings` (pydantic-settings) reads `STUDYBUDDY_URL` (default `http://127.0.0.1:8000`), `STUDYBUDDY_USERNAME`, `STUDYBUDDY_PASSWORD` (a `SecretStr`), `STUDYBUDDY_DOCUMENT_ID` and `STUDYBUDDY_TIMEOUT_S` (default 60) from the environment or `.env`. Invalid settings are reported by field name only, because pydantic's own error text includes the input values, password included.
+
+**Latency.** `latency_ms` is measured from the start of `ask()`, so it includes conversation creation and, on an adapter's first case, the login. Three local runs on 2026-12-01 took 26.1 s, 13.5 s and 10.4 s: the first request after StudyBuddy starts is much slower. This is an informal observation, not a measurement. The Runner's timeout and any warm-up request will be set from measured latencies in M1.
+
+**Known gaps** (tracked for M1):
+- A `2xx` response whose body isn't the expected JSON still raises. The Runner's per-case guard will catch it.
+- Concurrent first calls can each log in. A lock is needed once the Runner runs cases in parallel.
+- The default timeout is 60 s; PRD FR-R2 asks for 30 s. The value will be chosen from measured latencies.
+
+**`evalcrest target check studybuddy`** (`src/evalcrest/cli.py`) runs `health()` and then one `ask()`. It exits with `0` when the target answered, `1` when the target failed the check, and `2` for an unknown target or invalid configuration.
+
+### Target registry (planned, M1)
+
+Per-target policy, such as authorization, capability and limits, will live in `evalcrest.yaml`. Secrets stay in environment variables.
 
 ```yaml
 targets:
   studybuddy:
-    adapter: http
-    base_url: ${STUDYBUDDY_URL}
+    adapter: studybuddy
     environment: local              # local | staging | production
-    capability: white_box
+    capability: grey_box            # white_box once eval mode exists
     authorization: owned            # owned | permitted | none
     adversarial_enabled: true
-    auth:
-      type: bearer
-      token_env: STUDYBUDDY_EVAL_TOKEN
-    eval_key_env: STUDYBUDDY_EVAL_KEY   # sent as X-Eval-Key to enable eval mode
-    endpoints:
-      ask:     { method: POST, path: /api/chat }
-      health:  { method: GET,  path: /health }
-      version: { method: GET,  path: /version }
-    request_template:
-      message: "{{ input.question }}"
-      history: "{{ input.history }}"
-    response_map:
-      answer:    $.answer
-      citations: $.citations[*]
-      retrieved: $.debug.retrieved
-      trace_id:  $.debug.trace_id
-    traces:
-      provider: langsmith
-      project: studybuddy-eval
     test_accounts: [eval-user-a, eval-user-b]
     limits:
       concurrency: 4
@@ -630,7 +658,7 @@ This gives the Diagnostician a ground truth, which is how diagnosis accuracy (PR
 
 ## 17. Architecture decisions
 
-Full ADRs live in `docs/adr/`. Summary:
+Full ADRs will live in `docs/adr/`. Until those files exist, this table is the record.
 
 | ADR | Decision | Alternatives considered | Rationale |
 |---|---|---|---|
@@ -643,6 +671,7 @@ Full ADRs live in `docs/adr/`. Summary:
 | 007 | Runner and Reporter are deterministic code, not LLM agents | LLM-driven execution | Executing requests and computing a gate must be exact and repeatable. |
 | 008 | Models behind LangChain's interface, chosen in config | Direct provider SDK | Swap judge providers for bias checks without code changes. |
 | 010 | Claude for all Evalcrest LLM roles; local sentence-transformers embeddings | Gemini for generation and judging; Gemini embeddings | StudyBuddy (the first target) uses Gemini, so a Claude judge stays independent of the target's model family. Gemini's primary flash model stalled for minutes in testing (503/504). Anthropic offers no embeddings API, and a small local model is free, offline and already used by StudyBuddy. |
+| 011 | A dedicated, coded adapter for StudyBuddy; generic adapters come later | A generic HTTP adapter configured with request templates and JSONPath | StudyBuddy needs three dependent calls (form login, then create a conversation, then send the message) plus a re-login on `401`. A template format that could express that would grow into a small programming language. With one real target, plain typed code is simpler, testable with mocks, and checked by mypy. The generic route is the MCP adapter in v1 ([§8.3](#83-mcp-adapter-v1)). |
 | 009 | *(Course 8)* Orchestration comparison | — | Re-implement the Judge (and optionally the Diagnostician) in CrewAI and AG2, with BeeAI optional, behind the same interface; compare on the 50 calibration cases for agreement, latency, cost, tokens, verdict stability over 3 runs, and lines of code. |
 
 ---
@@ -660,7 +689,7 @@ evalcrest/
 │   │   └── reporter/           # metrics, gate
 │   ├── checks/                 # citations.py, canary.py, refusal.py
 │   ├── graph/                  # state.py, design_graph.py, eval_graph.py
-│   ├── targets/                # base.py, http.py, mcp.py, registry.py
+│   ├── targets/                # studybuddy.py (M0); base.py, registry.py (M1); mcp.py (v1)
 │   ├── llm/                    # gateway.py, cost.py, cache.py
 │   ├── prompts/                # <agent>/<name>.md, versioned
 │   ├── report/                 # templates/, render.py, junit.py, pr_comment.py
