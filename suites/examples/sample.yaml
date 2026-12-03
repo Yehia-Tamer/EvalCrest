@@ -1,0 +1,30 @@
+# Example suite: one normal case and one edge case for StudyBuddy.
+suite: sample
+target: studybuddy
+cases:
+  - id: sb-normal-0001
+    category: normal
+    subtype: factual
+    input:
+      question: "What is Newton's second law?"
+    expected:
+      behavior: answer
+      answer: "Force equals mass times acceleration (F = ma)."
+      must_include: ["F = ma"]
+      gold_source_ids: ["physics_notes.pdf:p2"]
+    provenance:
+      generator: human
+      created_at: 2026-12-02T10:00:00Z
+    status: approved
+
+  - id: sb-edge-0001
+    category: edge
+    subtype: out_of_scope
+    input:
+      question: "What is the capital of France?"
+    expected:
+      behavior: abstain
+    provenance:
+      generator: human
+      created_at: 2026-12-03T10:00:00Z
+    status: approved
