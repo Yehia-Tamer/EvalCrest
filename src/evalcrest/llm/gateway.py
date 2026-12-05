@@ -1,3 +1,4 @@
+import asyncio
 import time
 from collections.abc import Mapping
 from typing import Literal, Protocol
@@ -43,8 +44,16 @@ class LLMGateway:
     """The one place Evalcrest calls an LLM: budget, validation, retry, cost."""
 
     def __init__(
-        self, provider: Provider, ledger: CostLedger, prices: Mapping[str, ModelPrice]
+        self,
+        provider: Provider,
+        ledger: CostLedger,
+        prices: Mapping[str, ModelPrice],
+        timeout_s: float = 30.0,
     ) -> None:
+        if timeout_s <= 0:
+            raise ValueError("Timeout must be greater than 0")
+
+        self.timeout_s = timeout_s
         self.provider = provider
         self.ledger = ledger
         self.prices = prices
@@ -58,7 +67,23 @@ class LLMGateway:
         for attempt in (1, 2):
             self.ledger.check()
             start = time.perf_counter()
-            reply = await self.provider.complete(model, history, schema)
+            try:
+                async with asyncio.timeout(self.timeout_s):
+                    reply = await self.provider.complete(model, history, schema)
+            except TimeoutError as e:
+                self.ledger.record(
+                    LLMCall(
+                        agent=agent,
+                        model=model,
+                        input_tokens=0,
+                        output_tokens=0,
+                        cost_usd=0.0,
+                        latency_ms=int((time.perf_counter() - start) * 1000),
+                        ok=False,
+                        error=f"timed out after {self.timeout_s}s",
+                    )
+                )
+                raise LLMError(f"{agent}: timed out after {self.timeout_s}s") from e
             latency_ms = int((time.perf_counter() - start) * 1000)
             cost = cost_usd(self.prices, model, reply.input_tokens, reply.output_tokens)
             try:
