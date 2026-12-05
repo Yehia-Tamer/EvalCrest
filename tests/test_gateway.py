@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 from pydantic import BaseModel
 
@@ -27,16 +29,16 @@ def make_call(cost_usd: float, ok: bool = True) -> LLMCall:
 
 
 class FakeProvider:
-    """Returns scripted replies in order and remembers what it was sent."""
-
-    def __init__(self, *texts: str) -> None:
+    def __init__(self, *texts: str, delay_s: float = 0.0) -> None:
         self.texts = list(texts)
+        self.delay_s = delay_s
         self.calls: list[list[Message]] = []
 
     async def complete(
         self, model: str, messages: list[Message], schema: type[BaseModel]
     ) -> ProviderReply:
         self.calls.append(list(messages))
+        await asyncio.sleep(self.delay_s)
         return ProviderReply(text=self.texts.pop(0), input_tokens=1_000, output_tokens=200)
 
 
@@ -118,3 +120,33 @@ async def test_callers_messages_are_not_changed() -> None:
     await gateway.structured(agent="judge", model="m", schema=Verdict, messages=MESSAGES)
 
     assert len(MESSAGES) == 1
+
+
+async def test_slow_provider_times_out() -> None:
+    provider = FakeProvider(VALID, delay_s=1.0)
+    gateway = LLMGateway(provider, CostLedger(1.0), PRICES, 0.01)
+
+    with pytest.raises(LLMError, match="timed out"):
+        await gateway.structured(agent="judge", model="m", schema=Verdict, messages=MESSAGES)
+
+    assert len(provider.calls) == 1
+    assert gateway.ledger.calls[0].ok is False
+    assert "timed out" in (gateway.ledger.calls[0].error or "")
+
+
+async def test_timeout_is_not_retried() -> None:
+    provider = FakeProvider(VALID, delay_s=1.0)
+    gateway = LLMGateway(provider, CostLedger(1.0), PRICES, 0.01)
+
+    with pytest.raises(LLMError, match="timed out"):
+        await gateway.structured(agent="judge", model="m", schema=Verdict, messages=MESSAGES)
+
+    assert len(provider.calls) == 1
+
+
+@pytest.mark.parametrize("timeout", [0.0, -1.0])
+def test_bad_timeout_is_rejected(timeout: float) -> None:
+    provider = FakeProvider(VALID, delay_s=1)
+
+    with pytest.raises(ValueError, match="Timeout must be greater than 0"):
+        LLMGateway(provider, CostLedger(1.0), PRICES, timeout)
