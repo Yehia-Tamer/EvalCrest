@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import httpx
@@ -79,3 +80,81 @@ def test_check_bad_config_exits_2_without_leaking_password(
     assert result.exit_code == 2
     assert "studybuddy_document_id" in result.output
     assert PASSWORD not in result.output
+
+
+LLM_URL = "https://llm.test/v1"
+PONG_REPLY = {
+    "choices": [{"message": {"content": '{"ok": true, "message": "pong"}'}}],
+    "usage": {"prompt_tokens": 20, "completion_tokens": 8},
+}
+
+
+def test_ping_succeeds(cli_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("GROQ_BASE_URL", LLM_URL)
+
+    with respx.mock(base_url=LLM_URL) as mock:
+        mock.post("/chat/completions").respond(200, json=PONG_REPLY)
+
+        result = CliRunner().invoke(app, ["llm", "ping", "--provider", "groq"])
+
+    assert result.exit_code == 0
+    assert "ok=True" in result.output
+
+
+def test_ping_without_key_exits_2(cli_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GROQ_BASE_URL", LLM_URL)
+
+    result = CliRunner().invoke(app, ["llm", "ping", "--provider", "groq"])
+
+    assert result.exit_code == 2
+    assert "GROQ_API_KEY is not set" in result.output
+
+
+def test_ping_provider_error_exits_1(cli_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("GROQ_BASE_URL", LLM_URL)
+
+    with respx.mock(base_url=LLM_URL) as mock:
+        mock.post("chat/completions").respond(429)
+
+        result = CliRunner().invoke(app, ["llm", "ping", "--provider", "groq"])
+
+    assert result.exit_code == 1
+    assert "HTTP 429" in result.output
+
+
+def test_ping_unknown_provider_exits_2(cli_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = CliRunner().invoke(app, ["llm", "ping", "--provider", "nope"])
+
+    assert result.exit_code == 2
+    assert "nope" in result.output
+
+
+def test_ping_never_prints_key(cli_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("GROQ_BASE_URL", LLM_URL)
+
+    with respx.mock(base_url=LLM_URL) as mock:
+        mock.post("chat/completions").respond(429)
+
+        result = CliRunner().invoke(app, ["llm", "ping", "--provider", "groq"])
+
+    assert result.exit_code == 1
+    assert "HTTP 429" in result.output
+    assert "test-key" not in result.output
+
+
+def test_openrouter_ping_uses_judge_model(cli_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", LLM_URL)
+
+    with respx.mock(base_url=LLM_URL) as mock:
+        route = mock.post("chat/completions").respond(200, json=PONG_REPLY)
+
+        result = CliRunner().invoke(app, ["llm", "ping", "--provider", "openrouter"])
+
+    body = json.loads(route.calls.last.request.content)
+
+    assert result.exit_code == 0
+    assert body["model"] == "deepseek/deepseek-v4-flash-0731:free"
