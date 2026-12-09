@@ -2,6 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from evalcrest.config import Settings
+from evalcrest.llm.prices import PRICES
 
 
 @pytest.fixture
@@ -63,6 +64,44 @@ def test_document_id_below_one_is_rejected(studybuddy_env: pytest.MonkeyPatch) -
 
 def test_non_positive_timeout_is_rejected(studybuddy_env: pytest.MonkeyPatch) -> None:
     studybuddy_env.setenv("STUDYBUDDY_TIMEOUT_S", "0")
+
+    with pytest.raises(ValidationError, match="greater than 0"):
+        Settings(_env_file=None)
+
+
+def test_llm_defaults(studybuddy_env: pytest.MonkeyPatch) -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.designer_model == "openai/gpt-oss-120b"
+    assert settings.judge_model == "deepseek/deepseek-v4-flash-0731:free"
+    assert settings.llm_timeout_s == 30.0
+    assert settings.run_budget_usd == 1.0
+    assert settings.openrouter_api_key is None
+    assert settings.groq_api_key is None
+
+
+def test_llm_keys_are_read_and_hidden(studybuddy_env: pytest.MonkeyPatch) -> None:
+    studybuddy_env.setenv("GROQ_API_KEY", "gsk-test")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.groq_api_key is not None
+    assert settings.groq_api_key.get_secret_value() == "gsk-test"
+    assert "gsk-test" not in repr(settings)
+
+
+def test_default_models_have_a_price(studybuddy_env: pytest.MonkeyPatch) -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.designer_model in PRICES
+    assert settings.judge_model in PRICES
+
+
+@pytest.mark.parametrize("run_budget_usd", ["0", "-1"])
+def test_non_positive_budget_is_rejected(
+    studybuddy_env: pytest.MonkeyPatch, run_budget_usd: str
+) -> None:
+    studybuddy_env.setenv("RUN_BUDGET_USD", run_budget_usd)
 
     with pytest.raises(ValidationError, match="greater than 0"):
         Settings(_env_file=None)
