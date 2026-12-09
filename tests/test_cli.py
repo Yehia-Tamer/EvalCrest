@@ -157,4 +157,4 @@ def test_openrouter_ping_uses_judge_model(cli_env: None, monkeypatch: pytest.Mon
     body = json.loads(route.calls.last.request.content)
 
     assert result.exit_code == 0
-    assert body["model"] == "deepseek/deepseek-v4-flash-0731:free"
+    assert body["model"] == "nvidia/nemotron-3-ultra-550b-a55b:free"

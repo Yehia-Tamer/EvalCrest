@@ -73,7 +73,7 @@ def test_llm_defaults(studybuddy_env: pytest.MonkeyPatch) -> None:
     settings = Settings(_env_file=None)
 
     assert settings.designer_model == "openai/gpt-oss-120b"
-    assert settings.judge_model == "deepseek/deepseek-v4-flash-0731:free"
+    assert settings.judge_model == "nvidia/nemotron-3-ultra-550b-a55b:free"
     assert settings.llm_timeout_s == 30.0
     assert settings.run_budget_usd == 1.0
     assert settings.openrouter_api_key is None
