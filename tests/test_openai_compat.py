@@ -108,3 +108,36 @@ async def test_key_never_leaks() -> None:
                 await provider.complete("m", MESSAGES, Verdict)
 
     assert "test-key" not in str(exc_info.value)
+
+
+async def test_provider_error_message_is_shown() -> None:
+    with respx.mock(base_url=BASE_URL) as mock:
+        mock.post("/chat/completions").respond(
+            404, json={"error": {"message": "No endpoints found"}}
+        )
+
+        async with make_provider() as provider:
+            with pytest.raises(LLMError, match="HTTP 404: No endpoints found"):
+                await provider.complete("m", MESSAGES, Verdict)
+
+
+async def test_non_json_body_shows_valid_error() -> None:
+    with respx.mock(base_url=BASE_URL) as mock:
+        mock.post("/chat/completions").respond(502, text="<html>Bad Gateway</html>")
+
+        async with make_provider() as provider:
+            with pytest.raises(LLMError) as exc_info:
+                await provider.complete("m", MESSAGES, Verdict)
+
+    assert str(exc_info.value) == "groq: HTTP 502"
+
+
+async def test_long_provider_message_is_cut() -> None:
+    with respx.mock(base_url=BASE_URL) as mock:
+        mock.post("/chat/completions").respond(404, json={"error": {"message": "x" * 500}})
+
+        async with make_provider() as provider:
+            with pytest.raises(LLMError) as exc_info:
+                await provider.complete("m", MESSAGES, Verdict)
+
+    assert str(exc_info.value).count("x") == 200

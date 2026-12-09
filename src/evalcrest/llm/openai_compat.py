@@ -39,7 +39,9 @@ class OpenAICompatibleProvider:
             response = await self._client.post("/chat/completions", json=body)
             response.raise_for_status()
         except httpx.HTTPStatusError as e:
-            raise LLMError(f"{self.name}: HTTP {response.status_code}") from e
+            raise LLMError(
+                f"{self.name}: HTTP {e.response.status_code}{_error_detail(e.response)}"
+            ) from e
         except httpx.TransportError as e:
             raise LLMError(f"{self.name}: request failed ({type(e).__name__})") from e
 
@@ -52,3 +54,12 @@ class OpenAICompatibleProvider:
             input_tokens=usage["prompt_tokens"],
             output_tokens=usage["completion_tokens"],
         )
+
+
+def _error_detail(response: httpx.Response) -> str:
+    """The provider's own error message, if it sent one, cut to 200 characters."""
+    try:
+        message = response.json()["error"]["message"]
+    except (ValueError, KeyError, TypeError):
+        return ""
+    return f": {str(message)[:200]}"

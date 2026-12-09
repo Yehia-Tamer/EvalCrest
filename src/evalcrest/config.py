@@ -17,6 +17,6 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = None
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     designer_model: str = "openai/gpt-oss-120b"
-    judge_model: str = "deepseek/deepseek-v4-flash-0731:free"
+    judge_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
     llm_timeout_s: float = Field(default=30.0, gt=0)
     run_budget_usd: float = Field(default=1.0, gt=0)
