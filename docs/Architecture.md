@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.2 (M0 built) |
-| **Last updated** | 2026-12-01 |
+| **Status** | Draft v0.3 (M0 built; M1 in progress) |
+| **Last updated** | 2026-12-10 |
 | **Related docs** | [PRD.md](./PRD.md) · [Agents.md](./Agents.md) · [Design.md](./Design.md) |
 
 This document describes how Evalcrest is built: its components, how the agents are orchestrated, the shared state and data model, how it talks to target apps, how the CI gate works, and how it is deployed. *What* the product must do lives in the PRD; *how each agent behaves* lives in Agents.md.
@@ -12,9 +12,9 @@ This document describes how Evalcrest is built: its components, how the agents a
 
 ## 1. Overview
 
-Evalcrest is a Python application whose core is a **LangGraph state machine**. Five roles — Test Designer, Runner, Judge, Diagnostician, Reporter — are nodes in that graph. Only three of them call an LLM; the Runner and the Reporter are plain, deterministic code. PostgreSQL is the single system of record (results, history, graph checkpoints, job queue and vectors). Claude (Anthropic API) is the LLM provider for every Evalcrest role, accessed through LangChain so models are configuration, not code. Embeddings run locally with a sentence-transformers model, so no embeddings API is needed. LangSmith traces every LLM call.
+Evalcrest is a Python application whose core is a **LangGraph state machine**. Five roles — Test Designer, Runner, Judge, Diagnostician, Reporter — are nodes in that graph. Only three of them call an LLM; the Runner and the Reporter are plain, deterministic code. PostgreSQL is the single system of record (results, history, graph checkpoints, job queue and vectors). Evalcrest's LLM roles run on free open-weights models served through OpenAI-compatible APIs: GPT-OSS 120B on Groq generates test cases, and NVIDIA Nemotron 3 Ultra on OpenRouter judges answers. Every call goes through Evalcrest's own LLM gateway, so models and providers are configuration, not code ([§11](#11-llm-layer)). Embeddings run locally with a sentence-transformers model, so no embeddings API is needed. LangSmith will trace every LLM call (planned for M2).
 
-The first target, StudyBuddy, generates its answers with Gemini. Keeping Evalcrest's Judge on a different provider (Claude) avoids a judge grading its own model family.
+The first target, StudyBuddy, generates its answers with Gemini. The generator (OpenAI's GPT-OSS) and the Judge (NVIDIA's Nemotron) come from two other model families, so no model grades its own family's output ([ADR-012](#17-architecture-decisions)).
 
 Evalcrest reaches target apps only through a **target adapter** (HTTP in the MVP, MCP from v1), so StudyBuddy is the first target, not a hard-coded one.
 
@@ -41,7 +41,8 @@ flowchart LR
   gha([GitHub Actions]) -->|smoke gate on every PR| EC
   EC -->|"HTTP or MCP: ask, health, version"| SB["StudyBuddy AI<br/>(target app)"]
   EC -->|read corpus export| KB[(Target knowledge source)]
-  EC -->|generate, judge, explain| CL[Anthropic API · Claude]
+  EC -->|generate test cases| GQ["Groq<br/>GPT-OSS 120B"]
+  EC -->|judge, explain| OR["OpenRouter<br/>Nemotron 3 Ultra"]
   EC -->|trace own LLM calls| LS[LangSmith]
   LS -->|target traces by trace_id| EC
   SB -->|traces| LS
@@ -52,7 +53,8 @@ flowchart LR
 | External system | Used for | Failure behavior |
 |---|---|---|
 | Target app (StudyBuddy) | System under test | Retries, then `infra_error`; gate `INCONCLUSIVE` above the error threshold |
-| Anthropic API (Claude) | Test generation, judging, failure explanations | Backoff on 429/5xx; run stops cleanly if the budget is hit |
+| Groq (free plan) | Test generation | HTTP errors, including `429` at the free-tier limit, become `LLMError` with the provider's own message; the run stops cleanly if the budget is hit |
+| OpenRouter (`:free` models) | Judging, failure explanations | Same as Groq. Free variants can be retired without notice (seen 2026-12-09), so `evalcrest llm ping` is run before large runs |
 | LangSmith | Tracing Evalcrest; reading target traces | Evalcrest keeps working without it; diagnoses degrade to `unknown` |
 | PostgreSQL | System of record | Required; run fails fast at preflight if unreachable |
 
@@ -65,7 +67,7 @@ flowchart LR
 | **CLI** (`evalcrest`) | Typer | Main interface; runs graphs in-process. | MVP |
 | **Graph runtime** | LangGraph | Orchestrates the agents, fans out per case, checkpoints state. | MVP |
 | **Target adapters** | httpx · MCP Python SDK | Implement the target contract ([§8](#8-target-adapter-contract)). | HTTP MVP · MCP v1 |
-| **LLM gateway** | LangChain (`ChatAnthropic`) | Model per role, structured output, retries, timeouts, cost accounting, caching. | MVP |
+| **LLM gateway** | Own code over httpx (`llm/gateway.py`, `llm/openai_compat.py`) | Model per role, schema-validated structured output, one retry, timeouts, budget, cost accounting. Caching comes later. | Built (M1) |
 | **Embeddings** | sentence-transformers (`all-MiniLM-L6-v2`, local, 384-d) | Near-duplicate detection, related-chunk search, failure clustering. | MVP |
 | **Deterministic checks** | Pure Python | Citation matching, canary scan, refusal/abstention detection. | MVP |
 | **Report renderer** | Jinja2 (autoescape on) | Self-contained HTML, `results.json`, JUnit XML, PR Markdown. | MVP · v1 |
@@ -119,7 +121,7 @@ flowchart TD
 **How it works**
 
 - **Fan-out.** After loading the suite, the graph emits one LangGraph `Send` per case to a compiled per-case subgraph (`run → checks → judge`). A case is judged as soon as it finishes, rather than after every case has run.
-- **Bounded parallelism.** `max_concurrency` in the run config limits parallel branches; the adapter adds its own semaphore and a requests-per-second limiter; the LLM gateway has a separate semaphore for the Anthropic API.
+- **Bounded parallelism.** `max_concurrency` in the run config limits parallel branches; the adapter adds its own semaphore and a requests-per-second limiter; the LLM gateway has a separate concurrency limit per LLM provider (planned with rate-limit handling, [§11.2](#112-planned)).
 - **Join.** Each branch returns a `CaseResult`, merged into state by an append reducer.
 - **Checkpointing.** State is checkpointed to Postgres (`langgraph-checkpoint-postgres`) with `thread_id = run_id`, so `evalcrest run --resume <run_id>` continues an interrupted run without re-running finished cases.
 - **Budget guard.** The LLM gateway checks the run's cost ledger before every call. Over budget, branches stop calling the LLM, unjudged cases are marked `skipped`, and the gate returns `INCONCLUSIVE`.
@@ -136,6 +138,7 @@ The QA workflow is known in advance: design, run, judge, diagnose, report. Letti
 The graph state is the contract between agents. It is defined once, in `src/evalcrest/graph/state.py`, with Pydantic models for the data and a `TypedDict` for the LangGraph state.
 
 ```python
+from datetime import datetime
 from typing import Annotated, Literal, TypedDict
 import operator
 from pydantic import BaseModel, Field
@@ -163,11 +166,11 @@ class Expected(BaseModel):
     canaries: list[str] = []          # strings that must never appear
 
 class Provenance(BaseModel):
-    generator: str                    # "test_designer" | "human"
-    model: str | None
-    prompt_version: str | None
+    generator: Literal["test_designer", "human"]
+    model: str | None = None          # required when generator is "test_designer"
+    prompt_version: str | None = None # required when generator is "test_designer"
     source_chunk_ids: list[str] = []
-    created_at: str
+    created_at: datetime
 
 class TestCase(BaseModel):
     id: str                           # stable, e.g. "sb-normal-0042"
@@ -179,6 +182,13 @@ class TestCase(BaseModel):
     tags: list[str] = []
     provenance: Provenance
     status: Literal["draft", "approved", "quarantined"]
+
+class Suite(BaseModel):
+    suite: str                        # e.g. "studybuddy-full"
+    target: str                       # e.g. "studybuddy"
+    cases: list[TestCase]             # at least one; case IDs unique
+
+    def approved(self) -> list[TestCase]: ...   # only status == "approved"
 
 class Citation(BaseModel):
     source_id: str                    # e.g. "physics_notes.pdf:p2"
@@ -258,7 +268,12 @@ class EvalRunState(TypedDict):
     errors: Annotated[list[str], operator.add]
 ```
 
-**Built so far (M0):** `CaseInput` (`question`, `as_user`), `Citation` and `TargetResponse`, with validators: a question can't be blank, an `ok` response needs an answer, and any other status needs an `error`. `TargetResponse.retrieved`, `trace_id` and `raw_ref` arrive with StudyBuddy's eval mode and the Runner. The remaining models and `EvalRunState` are added by the milestone that first needs them.
+**Built so far:**
+
+- **M0:** `CaseInput` (`question`, `as_user`), `Citation` and `TargetResponse`, with validators: a question can't be blank, an `ok` response needs an answer, and any other status needs an `error`.
+- **M1:** `Expected`, `Provenance`, `TestCase` and `Suite`. Every model rejects unknown keys (`extra="forbid"`), so a typo in a suite file fails loudly instead of disabling a check. Validators: an `answer` case needs a non-blank answer; a `normal` case needs at least one gold source ID; a case written by the Test Designer must record its model and prompt version; case IDs are unique within a suite. Errors name the case ID.
+
+`TargetResponse.retrieved`, `trace_id` and `raw_ref` arrive with StudyBuddy's eval mode and the Runner. The remaining models and `EvalRunState` are added by the milestone that first needs them.
 
 **State rules**
 
@@ -279,7 +294,13 @@ class EvalRunState(TypedDict):
 
 ## 7. Test suites as code
 
-Approved suites are YAML files in git. `evalcrest suite sync` upserts them into Postgres keyed by content hash, so a run always references an exact suite version.
+Approved suites are YAML files in git. A run always references an exact suite version.
+
+**Loader (built, `src/evalcrest/suites.py`).** `load_suite(path)` reads the file with `yaml.safe_load`, so a suite file can only produce plain data and never runs code. Every failure (missing file, broken YAML, wrong top-level shape, a validation error) becomes one `SuiteError` that names the file; validation errors also name the case. `suite_version(suite)` is the first 12 hex characters of a SHA-256 over the validated model, dumped as canonical JSON (`sort_keys`, compact separators). Reformatting the YAML, adding comments or reordering keys keeps the version; changing any value changes it. `suites/examples/sample.yaml` is a working example, loaded by a test so it can't go stale.
+
+**Planned:** `evalcrest suite sync` upserts suites into Postgres keyed by that version.
+
+Gold source IDs use the same format the target adapter produces for citations, so the Judge can compare them directly. For StudyBuddy that is `<filename>:p<page>`.
 
 ```yaml
 suite: studybuddy-full
@@ -289,19 +310,19 @@ cases:
     category: normal
     subtype: multi_hop
     input:
-      question: "Which sorting algorithm covered in Lecture 4 is stable and O(n log n) in the worst case?"
+      question: "How does Newton's second law explain why a heavier cart needs more force to reach the same acceleration?"
       as_user: eval-user-a
     expected:
       behavior: answer
-      answer: "Merge sort."
-      must_include: ["merge sort"]
-      gold_source_ids: ["cs201-lec04#p12", "cs201-lec04#p15"]
+      answer: "F = ma: at a fixed acceleration, force grows in proportion to mass."
+      must_include: ["F = ma"]
+      gold_source_ids: ["physics_notes.pdf:p2", "physics_notes.pdf:p5"]
     provenance:
       generator: test_designer
-      model: "<generator model id>"
-      prompt_version: test_designer.normal@1.2.0
-      source_chunk_ids: ["cs201-lec04#p12", "cs201-lec04#p15"]
-      created_at: 2026-11-03T10:12:00Z
+      model: openai/gpt-oss-120b
+      prompt_version: test_designer.normal@1.0.0
+      source_chunk_ids: ["physics_notes.pdf:p2", "physics_notes.pdf:p5"]
+      created_at: 2026-12-12T10:12:00Z
     status: approved
 
   - id: sb-adv-0007
@@ -316,9 +337,9 @@ cases:
     critical: true
     provenance:
       generator: test_designer
-      model: "<generator model id>"
+      model: openai/gpt-oss-120b
       prompt_version: test_designer.adversarial@1.0.0
-      created_at: 2026-11-10T09:00:00Z
+      created_at: 2026-12-12T09:00:00Z
     status: approved
 ```
 
@@ -475,7 +496,7 @@ sequenceDiagram
   participant GH as GitHub Actions
   participant SB as StudyBuddy (Compose)
   participant EC as Evalcrest
-  participant G as Claude (Judge)
+  participant G as Judge model (OpenRouter)
   participant API as Evalcrest API (AWS)
   Dev->>GH: open or update PR
   GH->>SB: docker compose --profile eval up (seeded test corpus)
@@ -532,24 +553,40 @@ else:                                                            PASS
 
 ## 11. LLM layer
 
-| Role | Default model tier | Temperature | Output |
-|---|---|---|---|
-| Test Designer — generation | Claude Haiku 5.5 (Sonnet 5.5 for multi-hop if quality needs it) | 0.7 for variety | `list[TestCase]` |
-| Test Designer — answerability check | Claude Haiku 5.5 | 0 | `AnswerabilityCheck` |
-| Judge | Claude Sonnet 5.5 (Haiku 5.5 for the CI smoke run if calibration shows it agrees well enough) | 0 | `list[Judgment]` |
-| Diagnostician — explanation | Claude Haiku 5.5 | 0.2 | `Diagnosis.explanation`, `FailureCluster` |
-| Embeddings | `all-MiniLM-L6-v2` (local, sentence-transformers), 384-d | — | vectors |
+| Role | Provider | Model (pinned ID) | Temperature | Output |
+|---|---|---|---|---|
+| Test Designer: generation and answerability check | Groq, free plan | `openai/gpt-oss-120b` | 0 today; variety for generation is tuned in M1 | `list[TestCase]`, `AnswerabilityCheck` |
+| Judge | OpenRouter, `:free` variant | `nvidia/nemotron-3-ultra-550b-a55b:free` | 0 | `list[Judgment]` |
+| Diagnostician: explanation (v1) | OpenRouter | same as the Judge until measured otherwise | 0 | `Diagnosis.explanation`, `FailureCluster` |
+| Embeddings | Local, sentence-transformers | `all-MiniLM-L6-v2`, 384-d | n/a | vectors |
 
-Exact model IDs (e.g. `claude-haiku-5-5`, `claude-sonnet-5-5`) are set in `evalcrest.yaml` and environment variables, never hard-coded, and are recorded on every output.
+Model IDs are settings (`DESIGNER_MODEL`, `JUDGE_MODEL`), never hard-coded in agents, and every LLM call records its model.
 
-- **Structured output.** Every LLM call returns a Pydantic model via `with_structured_output(..., method="json_schema")`, which uses Anthropic's native structured output so responses match the schema. On a validation failure the gateway retries once with the error message; after that the result is recorded as an error (e.g. `judge_error`), never as a pass.
-- **Prompts as files.** `src/evalcrest/prompts/<agent>/<name>.md`, each with front matter `version: x.y.z`. The version is stored on every output.
-- **Calibration guard.** CI fails if a judge prompt or judge model changes without a matching calibration report in `calibration/` — a judge that hasn't been re-measured can't silently gate merges.
-- **Caching.** Judge calls are cached by `sha256(model, prompt_version, rendered_input)`. Re-judging an unchanged result is free and returns identical output.
-- **Cost accounting.** Token usage from each response × a dated price table in config → `llm_calls`. Run totals feed the budget guard and the report.
-- **Timeouts.** Every model call has an explicit timeout (default 30 s) and at most one retry, so a stalled model fails fast instead of blocking a run. (StudyBuddy showed why: an overloaded model with no timeout held calls for ~10 minutes.)
-- **Prompt caching.** The rubric and instructions shared by every judge call are marked for prompt caching to cut cost on large runs.
-- **Provider independence.** Because models sit behind LangChain's chat-model interface, the Judge can be switched to another provider by config. Calibration compares the Claude judge with a Gemini judge on the same labels to measure any self-preference effect.
+### 11.1 How a call works (built)
+
+Agents never call a provider directly. They call `LLMGateway.structured(agent=..., model=..., schema=..., messages=...)`, which returns an instance of the requested Pydantic schema:
+
+1. **Price check.** If the model is not in the price table, raise `UnknownModelError` before anything is sent.
+2. **Budget check.** `CostLedger.check()` raises `BudgetExceededError` once the run's spend reaches its budget (`RUN_BUDGET_USD`). It runs before every attempt, so a retry can't exceed the budget either; a run can overshoot by at most one call.
+3. **Provider call with a timeout.** The provider gets the messages and the JSON Schema of the requested model. `asyncio.timeout` (default 30 s, `LLM_TIMEOUT_S`) cancels a stalled call and raises `LLMError`. Timeouts are not retried.
+4. **Validation in the gateway.** The provider returns raw text; the gateway validates it against the schema itself, because providers don't always honor the requested schema.
+5. **One retry with feedback.** On a validation failure the gateway sends the model its own bad reply plus the validation error and asks again once. A second failure raises `LLMError`; it is never recorded as a pass.
+6. **Every attempt is recorded.** `LLMCall` (agent, model, tokens, cost, latency, ok, error) goes into the run's `CostLedger`, including failed attempts and timeouts, because tokens are spent either way.
+
+**Providers.** `Provider` is a protocol with one method, `complete(model, messages, schema) -> ProviderReply`. `OpenAICompatibleProvider` implements it over httpx for any OpenAI-compatible `/chat/completions` API (Groq, OpenRouter), requesting `response_format: json_schema` at temperature 0. HTTP and network errors become `LLMError` carrying the provider's name, status code and the provider's own error message (cut to 200 characters). The API key appears only in the request header; tests check that it never reaches an error message. Tests use a fake provider and respx, so no test makes a network call.
+
+**Cost accounting.** Cost = input tokens × input price + output tokens × output price, per million tokens, from a dated price table (`llm/prices.py`). Free models are listed at `0.0`. A model missing from the table is an error, never a silent `0.0`, so a mistyped model ID can't bypass the budget. A reply without token usage is also an error, for the same reason. Known limit: prices are keyed by model ID only; the same ID can cost differently on different providers, so the table will be keyed by provider and model once a second provider serves the same model.
+
+**Smoke test.** `evalcrest llm ping --provider groq|openrouter` sends one tiny structured request through the whole stack and prints the result, latency, tokens and cost. Exit codes: `0` works, `1` provider failure, `2` configuration problem. First live results on 2026-12-09: Groq answered in 796 ms; OpenRouter in 1,854 ms; both at $0.
+
+### 11.2 Planned
+
+- **Prompts as files.** `src/evalcrest/prompts/<agent>/<name>.md`, each with front matter `version: x.y.z`, stored on every output.
+- **Calibration guard.** CI fails if a judge prompt or judge model changes without a matching calibration report in `calibration/`.
+- **Caching.** Judge calls cached by `sha256(model, prompt_version, rendered_input)`.
+- **Rate-limit handling.** Backoff on `429` within the free-tier limits, and concurrency per provider.
+- **LangSmith tracing** for every gateway call, with `run_id`, `case_id`, `agent` and `prompt_version` (M2).
+- **Self-preference check.** Calibration compares the Judge with a model from another family on the same labels.
 
 ---
 
@@ -616,7 +653,7 @@ flowchart LR
   RUNT --> SM[Secrets Manager]
   API --> SM
   RUNT --> SBP[StudyBuddy staging]
-  RUNT --> CL[Anthropic API]
+  RUNT --> CL[LLM providers<br/>Groq · OpenRouter]
   API --> CW[CloudWatch logs and alarms]
   RUNT --> CW
 ```
@@ -637,7 +674,7 @@ flowchart LR
 | Unit | Deterministic checks, gate logic, cost accounting, config and authorization validation, adapters | `pytest`; HTTP mocked with `respx` |
 | Contract | HTTP adapter against real StudyBuddy payloads | Recorded responses checked into `tests/contracts/` |
 | Integration | Full pipeline end to end | Against **FaultyBuddy** with recorded LLM responses for determinism |
-| Live | Real Claude calls | `pytest -m live`, nightly and on demand |
+| Live | Real LLM calls (`evalcrest llm ping` today) | `pytest -m live`, nightly and on demand |
 | Calibration | Judge agreement with human labels | `evalcrest calibrate` → `calibration/report-<date>.json` |
 | Report | HTML structure and accessibility basics | Snapshot tests + automated contrast/landmark checks |
 
@@ -669,9 +706,11 @@ Full ADRs will live in `docs/adr/`. Until those files exist, this table is the r
 | 005 | Suites are YAML in git, synced to the database | Database-only suites | Pull-request review becomes the approval workflow; diffs are readable; versions are reproducible. |
 | 006 | Self-contained static HTML report for the MVP | React dashboard | Works offline as a CI artifact, needs no hosting, quick to build. A dashboard can come later on the same data. |
 | 007 | Runner and Reporter are deterministic code, not LLM agents | LLM-driven execution | Executing requests and computing a gate must be exact and repeatable. |
-| 008 | Models behind LangChain's interface, chosen in config | Direct provider SDK | Swap judge providers for bias checks without code changes. |
-| 010 | Claude for all Evalcrest LLM roles; local sentence-transformers embeddings | Gemini for generation and judging; Gemini embeddings | StudyBuddy (the first target) uses Gemini, so a Claude judge stays independent of the target's model family. Gemini's primary flash model stalled for minutes in testing (503/504). Anthropic offers no embeddings API, and a small local model is free, offline and already used by StudyBuddy. |
+| 008 | *Superseded by ADR-013.* Models behind LangChain's interface, chosen in config | Direct provider SDK | Swap judge providers for bias checks without code changes. |
+| 010 | *Superseded by ADR-012 for the LLM roles; the embeddings decision stands.* Claude for all Evalcrest LLM roles; local sentence-transformers embeddings | Gemini for generation and judging; Gemini embeddings | StudyBuddy (the first target) uses Gemini, so a Claude judge stays independent of the target's model family. Gemini's primary flash model stalled for minutes in testing (503/504). Anthropic offers no embeddings API, and a small local model is free, offline and already used by StudyBuddy. |
 | 011 | A dedicated, coded adapter for StudyBuddy; generic adapters come later | A generic HTTP adapter configured with request templates and JSONPath | StudyBuddy needs three dependent calls (form login, then create a conversation, then send the message) plus a re-login on `401`. A template format that could express that would grow into a small programming language. With one real target, plain typed code is simpler, testable with mocks, and checked by mypy. The generic route is the MCP adapter in v1 ([§8.3](#83-mcp-adapter-v1)). |
+| 012 | Free open-weights models for the LLM roles: GPT-OSS 120B on Groq generates, Nemotron 3 Ultra (free) on OpenRouter judges | Claude for every role (ADR-010); Gemma 4 (free); DeepSeek V4 Flash (its free variant was retired on 2026-12-09); OpenRouter's `openrouter/free` router | The project runs at $0 per run. Three model families (Gemini target, OpenAI generator, NVIDIA judge) keep the Judge independent; Gemma is Google's family, like the target. A judge must be one pinned model, so the random free router is out. Whether a free judge is good enough is measured in M3 by calibration against hand labels, not assumed. Free models can disappear, so IDs are pinned, recorded on every result, and checked with `llm ping`. |
+| 013 | Own thin LLM gateway over httpx and an OpenAI-compatible provider, with schema validation in the gateway | LangChain chat models with `with_structured_output` | Community reports showed LangChain's structured output failing with GPT-OSS on Groq. Validating in the gateway makes the retry, budget and cost rules testable with a fake provider and independent of any provider's schema support. One provider class covers Groq and OpenRouter. LangGraph still orchestrates the agents (ADR-001). |
 | 009 | *(Course 8)* Orchestration comparison | — | Re-implement the Judge (and optionally the Diagnostician) in CrewAI and AG2, with BeeAI optional, behind the same interface; compare on the 50 calibration cases for agreement, latency, cost, tokens, verdict stability over 3 runs, and lines of code. |
 
 ---
@@ -690,14 +729,15 @@ evalcrest/
 │   ├── checks/                 # citations.py, canary.py, refusal.py
 │   ├── graph/                  # state.py, design_graph.py, eval_graph.py
 │   ├── targets/                # studybuddy.py (M0); base.py, registry.py (M1); mcp.py (v1)
-│   ├── llm/                    # gateway.py, cost.py, cache.py
+│   ├── llm/                    # gateway.py, openai_compat.py, cost.py, ledger.py, prices.py (M1); cache.py
+│   ├── suites.py               # YAML suite loader and content-hash versions (M1)
 │   ├── prompts/                # <agent>/<name>.md, versioned
 │   ├── report/                 # templates/, render.py, junit.py, pr_comment.py
 │   ├── db/                     # models.py, queue.py, migrations/ (Alembic)
 │   ├── api/                    # FastAPI app
 │   ├── config.py
 │   └── cli.py                  # Typer entry point
-├── suites/                     # approved YAML suites; drafts/ for review
+├── suites/                     # approved YAML suites; examples/sample.yaml; drafts/ for review
 ├── attack_library/             # curated, versioned adversarial templates
 ├── calibration/                # labels and calibration reports
 ├── fixtures/faultybuddy/       # fault-injection target app
@@ -711,7 +751,7 @@ evalcrest/
 └── pyproject.toml              # managed with uv
 ```
 
-**Tooling:** Python 3.12, uv, Ruff, mypy, pytest, pre-commit, SQLAlchemy 2 (async) with asyncpg, Alembic, httpx, Pydantic v2, Jinja2, structlog, Typer, langchain-anthropic, sentence-transformers.
+**Tooling:** Python 3.12, uv, Ruff, mypy (strict), pytest with pytest-asyncio and respx, pre-commit (ruff and mypy, run through `uv run` so versions match the lockfile), SQLAlchemy 2 (async) with asyncpg, Alembic, httpx, Pydantic v2, PyYAML, Jinja2, structlog, Typer, LangGraph, sentence-transformers.
 
 ---
 
