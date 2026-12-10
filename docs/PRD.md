@@ -4,8 +4,8 @@
 |---|---|
 | **Product** | Evalcrest — a multi-agent QA system for LLM applications |
 | **Owner** | Yahia Tamer Nour |
-| **Status** | Draft v0.2 (M0 done) |
-| **Last updated** | 2026-12-01 |
+| **Status** | Draft v0.3 (M0 done; M1 in progress) |
+| **Last updated** | 2026-12-10 |
 | **Related docs** | [Architecture.md](./Architecture.md) · [Agents.md](./Agents.md) · [Design.md](./Design.md) |
 
 ---
@@ -107,8 +107,8 @@ Phases follow the IBM RAG & Agentic AI certificate. Dates after the MVP are esti
 | Milestone | Target date | Scope | Exit criteria |
 |---|---|---|---|
 | **M0 — Foundations** | Oct 2026 · **done 1 Dec 2026** | Repo, CI, Postgres (provisioned), core state models, StudyBuddy adapter, `target check` CLI | `evalcrest target check studybuddy` passes against local StudyBuddy ✅ |
-| **M1 — Design & Run** (Course 7) | Nov 2026 | Test Designer (normal + edge), Runner, YAML suites, CLI, target registry, StudyBuddy `/version` and corpus export | ≥ 40 approved normal cases run end to end, results stored |
-| **M2 — MVP** | **31 Dec 2026** | Baseline Judge (4 criteria), adversarial starter set, HTML report, one-command pipeline | See [§6.1](#61-mvp-acceptance-criteria) |
+| **M1 — Design & Run** (Course 7) | Nov 2026 · **re-planned: ~16–17 Dec 2026** | YAML suites ✅, LLM gateway and providers ✅, corpus loader (StudyBuddy's PDFs from a local folder), Test Designer (normal + two edge subtypes), Runner, results to a JSON file | ≥ 40 approved normal cases run end to end, results stored |
+| **M2 — MVP** | **31 Dec 2026** · **moving to after the January finals; date set once the exam schedule is known** | Baseline Judge (4 criteria), adversarial starter set, HTML report, one-command pipeline | See [§6.1](#61-mvp-acceptance-criteria) |
 | **M3 — Diagnose** (Course 8) | Jan 2027 (est.) | Diagnostician, judge calibration, CrewAI/AG2 comparison (BeeAI optional), StudyBuddy eval mode (white-box) | Orchestration ADR with measured comparison; diagnosis accuracy measured on FaultyBuddy |
 | **M4 — v1** (Course 9) | Feb 2027 (est.) | MCP target adapter, AWS deployment, nightly runs, CI gate on StudyBuddy PRs | Gate runs on every StudyBuddy PR; nightly run on AWS publishes a report |
 | **M5 — v2** | **Mar 2027** | Measured results in README, before/after fixes, trend history | All four headline numbers published with method and sample size |
@@ -118,6 +118,11 @@ Phases follow the IBM RAG & Agentic AI certificate. Dates after the MVP are esti
   - The target registry and StudyBuddy's `/version` and corpus export moved to M1. The Runner and the Test Designer are the first to need them.
   - StudyBuddy's eval mode moved to M3. Only the Diagnostician and white-box faithfulness need retrieved chunks and trace IDs.
   - The M1 date and the MVP scope are being re-planned around December's coursework. This table will be updated when that plan is agreed.
+- **2026-12-10, LLM providers changed and M1 re-planned.**
+  - Evalcrest's LLM roles moved from Claude to free open-weights models: GPT-OSS 120B on Groq for test generation, and NVIDIA Nemotron 3 Ultra (free) on OpenRouter for judging ([Architecture ADR-012](./Architecture.md#17-architecture-decisions)). Runs cost $0. The Judge stays independent of the target: StudyBuddy uses Gemini, so the three roles span three model families. Whether the free Judge is good enough is decided by calibration in M3.
+  - M1 pieces done: YAML suites with content-hash versions, and the LLM layer (gateway with budget, schema validation, one retry and a timeout; an OpenAI-compatible provider; `evalcrest llm ping`, live-checked against both providers on 2026-12-09).
+  - Cut from M1 to keep the date: the target registry (one target in settings; the authorization check stays and moves to M2 with the adversarial cases), StudyBuddy's corpus export (the corpus is read from a local folder, so the MVP doesn't need the export) and `/version` (moves to M3). Results go to a JSON file in M1; PostgreSQL storage lands before the MVP, which still requires it.
+  - Available time: about 3 hours a day in the week of Dec 9–15, then revision and finals. M1 is now expected around Dec 16–17; the MVP moves to after the finals.
 
 ### 6.1 MVP acceptance criteria
 
@@ -303,7 +308,7 @@ To be tested at grey-box and white-box level, StudyBuddy needs a few small, test
 
 ## 13. Assumptions and dependencies
 
-- Anthropic API access (paid credits) for Evalcrest's Test Designer, Judge and Diagnostician.
+- Free API keys for Groq (test generation) and OpenRouter (judging). Both are used on free tiers with no card on file, so hitting a limit returns HTTP 429 instead of a charge. Free-tier limits are rate limits per minute and per day.
 - StudyBuddy's own Gemini keys with enough quota for a full run, kept separate from Evalcrest's keys so the two never compete for quota.
 - A LangSmith account for tracing Evalcrest and StudyBuddy.
 - An AWS account with a budget alarm for v1 deployment.
@@ -316,7 +321,9 @@ To be tested at grey-box and white-box level, StudyBuddy needs a few small, test
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| The Judge is unreliable or biased (e.g. self-preference toward its own model family). | Gate decisions can't be trusted. | Deterministic checks first; the Judge (Claude) uses a different provider from StudyBuddy (Gemini); calibration against human labels; publish κ, not just accuracy. |
+| The Judge is unreliable or biased (e.g. self-preference toward its own model family). | Gate decisions can't be trusted. | Deterministic checks first; the Judge (NVIDIA Nemotron) comes from a different model family than StudyBuddy (Gemini) and the generator (GPT-OSS); calibration against human labels; publish κ, not just accuracy. |
+| A free model is retired or its free tier shrinks (DeepSeek V4 Flash's free variant was retired on 2026-12-09). | Runs fail, or the Judge changes without notice. | Model IDs pinned in settings and recorded on every result; `evalcrest llm ping` before large runs; provider errors include the provider's own message; a judge change triggers re-calibration. |
+| Free-tier rate limits are lower than a full run needs. | Runs stop partway with HTTP 429. | Bounded concurrency per provider, backoff on 429, and the smoke subset for CI. If limits still block a full run, a small paid budget is added only where measurements show it's needed. |
 | The target is slow or rate-limited (StudyBuddy took 18–27 s per answer; an overloaded Gemini model stalled for ~10 min). | CI runs time out; failures get blamed on answer quality. | Conservative concurrency per target, per-request timeouts, and rate-limit failures recorded as `infra_error` so the gate says INCONCLUSIVE rather than FAIL. |
 | Generated tests have wrong gold answers. | False failures, wasted debugging. | Answerability validation, quarantine, human approval before cases count toward the gate. |
 | The gate is flaky because LLM outputs vary. | Developers learn to ignore it. | Stratified smoke set, retry-on-fail with majority vote for non-critical cases, thresholds with margin, tracked flake rate. |
@@ -332,8 +339,8 @@ To be tested at grey-box and white-box level, StudyBuddy needs a few small, test
 ## 15. Open questions
 
 1. **Judge timing.** The brief places the Judge in Course 8, but the MVP (December) needs it. *Current assumption:* a baseline Judge ships in the MVP in LangGraph; Course 8 extends it and compares orchestration frameworks.
-2. **Model tiers.** Claude Haiku 5.5 or Sonnet 5.5 for the Judge in CI? Default: Sonnet for full runs and calibration; switch the smoke run to Haiku only if calibration shows comparable agreement.
-3. **Judge independence.** *Resolved:* StudyBuddy generates with Gemini and Evalcrest judges with Claude. Calibration also runs a Gemini judge on the same labels to measure any self-preference effect.
+2. **Judge model.** *Current choice:* `nvidia/nemotron-3-ultra-550b-a55b:free` on OpenRouter. Calibration in M3 decides whether it stays; if agreement is too low, the Judge moves to another model by config and is re-calibrated.
+3. **Judge independence.** *Resolved:* StudyBuddy generates with Gemini, Evalcrest generates test cases with GPT-OSS and judges with Nemotron, so no model grades its own family's output. Calibration also runs a second judge from another family on the same labels to measure any self-preference effect.
 4. **Multilingual.** Do StudyBuddy users ask questions in Arabic? If yes, `multilingual` edge cases move to P0.
 5. **Public demo.** Should a read-only sample report be hosted publicly for reviewers?
 
