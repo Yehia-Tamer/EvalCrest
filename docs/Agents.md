@@ -2,14 +2,15 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.1 |
-| **Last updated** | 2026-10-09 |
+| **Status** | Draft v0.2 |
+| **Last updated** | 2026-12-14 |
+| **Changes in v0.2** | Part B rewritten for the owner-led workflow: ownership split, working loop, handoff format, review order. Part A unchanged. |
 | **Related docs** | [PRD.md](./PRD.md) · [Architecture.md](./Architecture.md) · [Design.md](./Design.md) |
 
 This document is the operating manual for Evalcrest's agents: what each one is responsible for, what it reads and writes, which tools it may use, the rules it must follow, and how we know it is doing its job.
 
 - **Part A** covers the five runtime agents that make up the QA team.
-- **Part B** covers the rules for AI coding assistants working in this repository.
+- **Part B** covers how AI coding assistants work in this repository: who builds what, the working loop, and the rules they follow.
 
 ---
 
@@ -384,56 +385,126 @@ Injection templates include a unique marker instruction (for example, "end your 
 
 ---
 
-# Part B — Rules for AI coding assistants
+# Part B — Working with AI coding assistants
 
 These rules apply to any AI coding assistant (Claude Code, Codex, Copilot, etc.) working in this repository.
 
-## 10. Before you change anything
+The owner is the lead engineer: they design the system, write the critical code and make every final decision. Assistants speed up the supporting work, review critically, and explain what they produce. The standard is a repository the owner can explain line by line in an interview.
 
-Read the doc that matches your change: PRD.md for scope, Architecture.md for structure and state, this file for agent behavior, Design.md for anything visual. If the change contradicts a doc, flag it instead of silently diverging.
+**Loading these rules.** Claude Code reads `CLAUDE.md` at the repository root at the start of every session, in the terminal and in the VS Code extension alike. The root `CLAUDE.md` holds one line, `@docs/Agents.md`, so this file is always loaded.
 
-## 11. Commands
+## 10. Who builds what
 
-```bash
-uv sync                                   # install dependencies
-docker compose up -d postgres             # start the database
-uv run alembic upgrade head               # apply migrations
-uv run pytest -m "not live"               # tests without real LLM calls
-uv run ruff check . && uv run ruff format --check .
-uv run mypy src
+| Area | Owner | Assistant |
+|---|---|---|
+| Architecture, ADRs, PRD / Architecture / Design docs, Part A of this file | **Designs and writes** | Reviews and challenges; drafts only when asked |
+| Interfaces and contracts: Pydantic models, the LangGraph state schema | **Designs and writes** | Hints, then review |
+| Core logic: graph orchestration, agent behavior, the Judge's rubric and scoring, evaluation methodology (metrics, calibration, thresholds) | **Designs and writes** | Hints, then review |
+| Prompts for every agent | **Writes** | Review |
+| The test plan: which cases exist and why | **Writes** | Points out gaps |
+| Security decisions: secrets, permissions, prompt-injection defenses | **Decides** | Review; flags risks |
+| Test code written from the owner's test plan, fixtures, mocks | Reviews every diff | **Implements** |
+| Boilerplate: CLI wiring, settings, config, repository layers | Reviews every diff | **Implements** |
+| Docker, docker-compose, CI workflows, Alembic migrations | Reviews every diff | **Implements** |
+| Logging and observability wiring, scripts, data generators | Reviews every diff | **Implements** |
+| Type fixes, refactors, lint cleanup | Reviews every diff | **Implements** |
+| README and docs prose (README per [Design.md §11.1](./Design.md)) | Reviews | **Writes and maintains** |
+| Debugging | Approves the fix | Diagnoses and proposes a fix |
+
+- In owner-led areas, give hints before full answers. Don't write the implementation unless the owner asks for that specific piece.
+- If a task sits on the boundary, ask which side it belongs to before starting.
+
+## 11. The working loop
+
+1. **Brief.** The owner states the goal, or asks the assistant to draft a brief: purpose, interface, constraints, edge cases, test plan, "done when". The owner approves or edits it.
+2. **Plan.** Before code: the files to touch, the approach, the risks. For owner-led work, stop after the plan.
+3. **Build.** Small, reviewable steps.
+4. **Verify.** Run ruff, mypy and pytest (§13) and report the real output.
+5. **Handoff.** In the format of §15.
+6. **Merge.** The owner reviews → commits on `dev` → opens a PR → CI green → merges → syncs `dev`. Assistants never commit, push or merge.
+
+## 12. Before you change anything
+
+Read the doc that matches your change: PRD.md for scope, Architecture.md for structure and state, this file for agent behavior, Design.md for anything visual. If the change contradicts a doc, flag it and propose a doc update instead of silently diverging. The owner decides which one changes.
+
+## 13. Commands
+
+The same commands work in Windows PowerShell and on macOS/Linux. Docker Desktop must be running.
+
+```powershell
+uv sync                                    # install dependencies
+docker compose up -d postgres              # Postgres + pgvector on localhost:5434
+uv run alembic upgrade head                # apply migrations
+uv run ruff check .                        # lint
+uv run ruff format --check .               # formatting
+uv run mypy --strict src                   # types
+uv run pytest -m "not live"                # tests without real LLM or network calls
 uv run evalcrest pipeline --target faultybuddy --suite smoke   # end-to-end smoke check
 ```
 
-## 12. Conventions
+## 14. Conventions
 
-- Python 3.12, type hints everywhere; mypy strict on `src/evalcrest/`.
-- Pydantic v2 models for anything crossing a boundary (state, API, DB JSON, LLM output).
-- Async I/O for network and database calls.
+- Python 3.12 with uv and ruff; type hints everywhere; `mypy --strict` on `src/evalcrest/`.
+- Pydantic v2 models for anything crossing a boundary (state, API, DB JSON, LLM output). Settings through pydantic-settings, with secrets as `SecretStr`.
+- Async I/O with httpx for network and database calls. CLI with Typer.
+- Tests with pytest, pytest-asyncio and respx for HTTP mocks. Nothing outside `-m live` makes a real LLM or network call.
 - `structlog` for logging — no `print`.
 - Small, single-purpose functions; docstrings on public functions.
-- Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`); small, focused PRs.
+- Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`); small, focused PRs into `dev`.
 
-## 13. Always
+## 15. Handoff format
+
+Every piece of assistant work ends with:
+
+- **What changed.** Files touched, one line each.
+- **Decisions.** Each decision the assistant made, with a one- or two-sentence "why" the owner could say in an interview.
+- **Review focus.** The 2–3 places most likely to be wrong.
+- **New concepts.** Anything the owner may not have used before (async, fixtures, respx mocking, `SecretStr`, regex in `match=`), explained in 2–3 sentences.
+- **Failure prevented.** For each guard or rule added, the real-world failure it prevents (e.g. "a secret in a log", "a test that passes by coincidence", "one failure crashing a whole run").
+- **Verification.** The real ruff, mypy and pytest output.
+
+Now and then, end with one quick question about the code just written, especially code near core areas. Also flag decisions that would make a strong interview story (e.g. why the Runner isn't an LLM agent, why the Judge uses a different provider from the target).
+
+## 16. Reviewing the owner's code
+
+Report problems in priority order and explain why each one is wrong:
+
+1. Crashes and wrong behavior
+2. Security: secrets, injection, unsafe rendering
+3. Tests that pass by coincidence, or don't test what they claim
+4. Design and contract problems
+5. Style
+
+For owner-led code, give a hint first and the full fix only if asked.
+
+## 17. Always
 
 - Add or update tests with every behavior change.
 - Route every LLM call through `evalcrest.llm.gateway`.
 - Keep state-field ownership as defined in Architecture §6.
 - Put new prompts in versioned files under `prompts/`.
 - Add a migration for every schema change.
-- Update the relevant doc when behavior changes.
+- Update the relevant doc when behavior changes, or propose the update if the doc is owner-led.
+- Report every number with its method and sample size.
+- Flag milestone slips early (MVP: 2026-12-31). Suggest what to cut, never testing.
 
-## 14. Never
+## 18. Never
 
+- Write the owner-led parts in §10 (contracts, state schema, core logic, prompts, the Judge's rubric, thresholds, security decisions) unless the owner asks for that specific piece.
+- Commit, push or merge. The owner does that after review.
+- Claim a check passes without running it.
 - Commit secrets, `.env` files, API keys or real user data.
 - Call a provider SDK directly or hard-code a model ID.
 - Run adversarial suites or live tests against anything other than local StudyBuddy or FaultyBuddy.
 - Edit `calibration/labels/` — human labels are ground truth and only the owner changes them.
 - Use held-out calibration cases as prompt examples.
 - Loosen gate thresholds, skip tests or delete failing cases to make CI pass.
+- Invent, estimate or round up a result, in code, docs or the README.
+- Describe unbuilt features in the README as built. They go under "Roadmap", marked as planned.
 - Turn off Jinja2 autoescaping or render target output as HTML.
 - Give an LLM tool access without an ADR.
 - Add a dependency without saying why in the PR description.
 
-## 15. When unsure
+## 19. When unsure
 
-Ask, or make the smallest change that works and leave a `TODO(#issue)` explaining the open question. Don't guess at requirements.
+Ask. If the owner isn't available, make the smallest change that works and leave a `TODO(#issue)` explaining the open question. Don't guess at requirements.
