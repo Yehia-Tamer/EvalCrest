@@ -1,0 +1,325 @@
+suite: studybuddy-examples
+target: studybuddy
+cases:
+- id: sb-normal-eaf4a913
+  category: normal
+  subtype: factual
+  input:
+    question: Which three elements make up the relationship contract triple described in the notes?
+  expected:
+    behavior: answer
+    answer: The triple consists of (studio, star, movie).
+    must_include:
+    - studio, star, movie
+    gold_source_ids:
+    - Database Lecture 3.pdf:p3
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p3
+    created_at: '2026-12-15T17:26:56.321371Z'
+  status: draft
+- id: sb-normal-97d31ccb
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which specialization type includes employee and student, and which includes engineer and
+      secretary?
+  expected:
+    behavior: answer
+    answer: Overlapping includes employee and student; Disjoint includes engineer and secretary
+    must_include:
+    - Overlapping – employee and student
+    - Disjoint – engineer and secretary
+    gold_source_ids:
+    - Database Lecture 3.pdf:p8
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p8
+    created_at: '2026-12-15T17:27:10.376323Z'
+  status: draft
+- id: sb-normal-066b4ccd
+  category: normal
+  subtype: numeric
+  input:
+    question: Which attributes does the instructor schema have?
+  expected:
+    behavior: answer
+    answer: ID, name, dept_name and salary.
+    must_include:
+    - ID, name, dept_name, salary
+    gold_source_ids:
+    - Database Lecture 3.pdf:p15
+    - Database Lecture 3.pdf:p37
+  tags:
+  - edited-in-review
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p15
+    created_at: '2026-12-15T17:28:01.554265Z'
+  status: draft
+- id: sb-normal-38822e41
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which attribute in the instructor relation is given as an example of a foreign key referencing
+      the department relation?
+  expected:
+    behavior: answer
+    answer: dept_name
+    must_include:
+    - dept_name in instructor
+    - foreign key
+    gold_source_ids:
+    - Database Lecture 3.pdf:p17
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p17
+    created_at: '2026-12-15T17:28:25.176192Z'
+  status: draft
+- id: sb-normal-5a355332
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which relation is created to store each student's majors?
+  expected:
+    behavior: answer
+    answer: The relation studMajors(sid, major) stores each student's majors.
+    must_include:
+    - studMajors(sid, major)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p20
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p20
+    created_at: '2026-12-15T17:28:56.675147Z'
+  status: draft
+- id: sb-normal-b248f026
+  category: normal
+  subtype: factual
+  input:
+    question: What attribute is added to the Car relation to represent the 1:1 relationship with Student?
+  expected:
+    behavior: answer
+    answer: sid
+    must_include:
+    - sid
+    gold_source_ids:
+    - Database Lecture 3.pdf:p23
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p23
+    created_at: '2026-12-15T17:29:29.792788Z'
+  status: draft
+- id: sb-normal-2e474d8a
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes does the Car relation have after including the foreign key?
+  expected:
+    behavior: answer
+    answer: '6'
+    must_include:
+    - Car(licNo, make, model, year, color, sid)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p23
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p23
+    created_at: '2026-12-15T17:29:29.792788Z'
+  status: draft
+- id: sb-normal-8ddf7aaa
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes are listed for the Course relation?
+  expected:
+    behavior: answer
+    answer: 'Four attributes are listed: cid, fid, cname, and credit.'
+    must_include:
+    - cid, fid, cname, credit
+    gold_source_ids:
+    - Database Lecture 3.pdf:p25
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p25
+    created_at: '2026-12-15T17:29:49.597577Z'
+  status: draft
+- id: sb-normal-a0ac4cc4
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes does the relation Enroll contain?
+  expected:
+    behavior: answer
+    answer: 'Two attributes: sid and cid.'
+    must_include:
+    - sid, cid
+    gold_source_ids:
+    - Database Lecture 3.pdf:p26
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p26
+    created_at: '2026-12-15T17:30:00.287761Z'
+  status: draft
+- id: sb-normal-1625088d
+  category: normal
+  subtype: factual
+  input:
+    question: What attributes are listed for the PartTimer relation in the approach where each subclass
+      includes all superclass attributes?
+  expected:
+    behavior: answer
+    answer: PartTimer(facId, lastname, firstname, rank, payRate)
+    must_include:
+    - PartTimer(facId, lastname, firstname, rank, payRate)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p30
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p30
+    created_at: '2026-12-15T17:30:45.047403Z'
+  status: draft
+- id: sb-normal-c89efa73
+  category: normal
+  subtype: multi_hop
+  input:
+    question: In the design that uses separate subclass tables without a superclass table, where is the
+      salary attribute stored for a full-time faculty member?
+  expected:
+    behavior: answer
+    answer: The salary attribute is stored in the FullTimer relation, which includes facId, lastname,
+      firstname, rank, and salary.
+    must_include:
+    - FullTimer(facId, lastname, firstname, rank, salary)
+    - No relation for superclass
+    gold_source_ids:
+    - Database Lecture 3.pdf:p30
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p30
+    created_at: '2026-12-15T17:30:45.047403Z'
+  status: draft
+- id: sb-normal-fbe4bf03
+  category: normal
+  subtype: numeric
+  input:
+    question: If Faculty has the subclasses PartTimer and FullTimer, how many relations are created when
+      the superclass and each subclass get their own?
+  expected:
+    behavior: answer
+    answer: 'Three relations are created: one Faculty relation and two subclass relations (PartTimer and
+      FullTimer).'
+    must_include:
+    - One relation for superclass, and one relation for each of the subclasses
+    gold_source_ids:
+    - Database Lecture 3.pdf:p30
+  tags:
+  - edited-in-review
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p30
+    created_at: '2026-12-15T17:30:45.047403Z'
+  status: draft
+- id: sb-normal-a0336692
+  category: normal
+  subtype: factual
+  input:
+    question: What attribute is listed for Registered_Vehicle besides Vehicle_id?
+  expected:
+    behavior: answer
+    answer: plate_number
+    must_include:
+    - plate_number
+    gold_source_ids:
+    - Database Lecture 3.pdf:p36
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p36
+    created_at: '2026-12-15T17:31:30.805481Z'
+  status: draft
+- id: sb-normal-94c9b669
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which vehicle types have their Vehicle_id referencing the Registered_Vehicle relation?
+  expected:
+    behavior: answer
+    answer: Both Car and Truck reference Registered_Vehicle via their Vehicle_id attributes.
+    must_include:
+    - Car.Vehicle_id REFERENCES Registered_Vehicle
+    - Truck.Vehicle_id REFERENCES Registered_Vehicle
+    gold_source_ids:
+    - Database Lecture 3.pdf:p36
+  tags:
+  - lecture-example
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p36
+    created_at: '2026-12-15T17:31:30.805481Z'
+  status: draft
