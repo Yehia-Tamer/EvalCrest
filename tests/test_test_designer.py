@@ -63,7 +63,7 @@ async def test_good_questions_become_draft_cases() -> None:
 
     result = await design_normal_cases(gateway, MODEL, [PAGE_1, PAGE_2], per_chunk=1)
 
-    assert [c.id for c in result.cases] == ["sb-normal-0001", "sb-normal-0002"]
+    assert len(result.cases) == 2
     assert all(c.status == "draft" for c in result.cases)
     assert result.rejected == []
 
@@ -83,7 +83,7 @@ async def test_provenance_is_filled_in() -> None:
 
     provenance = result.cases[0].provenance
     assert provenance.model == "test-model"
-    assert provenance.prompt_version == "test_designer.normal@1.0.0"
+    assert provenance.prompt_version == "test_designer.normal@1.2.0"
 
 
 # --- The grounding check ---
@@ -105,6 +105,85 @@ async def test_grounding_ignores_case() -> None:
     result = await design_normal_cases(gateway, MODEL, [PAGE_2], per_chunk=1)
 
     assert len(result.cases) == 1
+
+
+def page(text: str) -> Chunk:
+    return Chunk(source_id="notes.pdf:p3", filename="notes.pdf", page=3, text=text)
+
+
+async def test_grounding_ignores_line_breaks() -> None:
+    gateway = make_gateway(batch(must_include="unbalanced force"))
+
+    result = await design_normal_cases(
+        gateway, MODEL, [page("It moves under an unbalanced\nforce.")], per_chunk=1
+    )
+
+    assert len(result.cases) == 1
+
+
+async def test_grounding_joins_words_hyphenated_at_a_line_end() -> None:
+    gateway = make_gateway(batch(must_include="acceleration"))
+
+    result = await design_normal_cases(
+        gateway, MODEL, [page("Force equals mass times accel-\neration.")], per_chunk=1
+    )
+
+    assert len(result.cases) == 1
+
+
+async def test_grounding_keeps_a_real_hyphen_at_a_line_end() -> None:
+    gateway = make_gateway(batch(must_include="well-known"))
+
+    result = await design_normal_cases(
+        gateway, MODEL, [page("Newton's laws are well-\nknown.")], per_chunk=1
+    )
+
+    assert len(result.cases) == 1
+
+
+async def test_grounding_ignores_ligatures_and_curly_quotes() -> None:
+    gateway = make_gateway(batch(must_include="Newton's first law"))
+
+    result = await design_normal_cases(
+        gateway, MODEL, [page("Newton\u2019s \ufb01rst law")], per_chunk=1
+    )
+
+    assert len(result.cases) == 1
+
+
+async def test_blank_phrase_is_rejected() -> None:
+    gateway = make_gateway(batch(must_include="   "))
+
+    result = await design_normal_cases(gateway, MODEL, [PAGE_2], per_chunk=1)
+
+    assert result.cases == []
+
+
+# --- Case IDs ---
+
+
+async def test_ids_do_not_repeat_across_batches() -> None:
+    first = await design_normal_cases(make_gateway(BATCH_P1), MODEL, [PAGE_1], per_chunk=1)
+    second = await design_normal_cases(make_gateway(BATCH_P2), MODEL, [PAGE_2], per_chunk=1)
+
+    assert first.cases[0].id != second.cases[0].id
+
+
+async def test_same_question_gets_the_same_id() -> None:
+    first = await design_normal_cases(make_gateway(BATCH_P2), MODEL, [PAGE_2], per_chunk=1)
+    second = await design_normal_cases(make_gateway(BATCH_P2), MODEL, [PAGE_2], per_chunk=1)
+
+    assert first.cases[0].id == second.cases[0].id
+    assert first.cases[0].id.startswith("sb-normal-")
+
+
+async def test_duplicate_question_in_one_batch_is_rejected() -> None:
+    gateway = make_gateway(BATCH_P2, BATCH_P2)
+
+    result = await design_normal_cases(gateway, MODEL, [PAGE_2, PAGE_2], per_chunk=1)
+
+    assert len(result.cases) == 1
+    assert "duplicate" in result.rejected[0]
 
 
 # --- Failures don't stop the run, except the budget ---
@@ -150,5 +229,5 @@ async def test_invalid_draft_after_good_one_is_rejected_once() -> None:
 
     result = await design_normal_cases(gateway, MODEL, [PAGE_2], per_chunk=2)
 
-    assert [c.id for c in result.cases] == ["sb-normal-0001"]
+    assert [c.input.question for c in result.cases] == ["What is the second law?"]
     assert len(result.rejected) == 1

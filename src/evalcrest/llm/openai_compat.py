@@ -1,9 +1,18 @@
+import math
+import re
 from typing import Any
 
 import httpx
 from pydantic import BaseModel, SecretStr
 
-from evalcrest.llm.gateway import LLMError, Message, ProviderReply
+from evalcrest.llm.gateway import LLMError, Message, ProviderReply, RateLimitedError
+
+DEFAULT_RATE_LIMIT_WAIT_S = 10.0  # used when a 429 doesn't say how long to wait
+
+_TRY_AGAIN = re.compile(r"try again in ((?:\d+(?:\.\d+)?(?:ms|h|m|s))+)")
+_DURATION_PART = re.compile(r"(\d+(?:\.\d+)?)(ms|h|m|s)")
+_UNIT_SECONDS = {"h": 3600.0, "m": 60.0, "s": 1.0, "ms": 0.001}
+_ORG_ID = re.compile(r"\borg[-_]\w{10,}")
 
 
 class OpenAICompatibleProvider:
@@ -39,9 +48,10 @@ class OpenAICompatibleProvider:
             response = await self._client.post("/chat/completions", json=body)
             response.raise_for_status()
         except httpx.HTTPStatusError as e:
-            raise LLMError(
-                f"{self.name}: HTTP {e.response.status_code}{_error_detail(e.response)}"
-            ) from e
+            message = f"{self.name}: HTTP {e.response.status_code}{_error_detail(e.response)}"
+            if e.response.status_code == 429:
+                raise RateLimitedError(message, _retry_after_s(e.response)) from e
+            raise LLMError(message) from e
         except httpx.TransportError as e:
             raise LLMError(f"{self.name}: request failed ({type(e).__name__})") from e
 
@@ -56,10 +66,30 @@ class OpenAICompatibleProvider:
         )
 
 
-def _error_detail(response: httpx.Response) -> str:
-    """The provider's own error message, if it sent one, cut to 200 characters."""
+def _error_message(response: httpx.Response) -> str:
+    """The provider's own error message, or an empty string if it sent none."""
     try:
-        message = response.json()["error"]["message"]
+        return str(response.json()["error"]["message"])
     except (ValueError, KeyError, TypeError):
         return ""
-    return f": {str(message)[:200]}"
+
+
+def _error_detail(response: httpx.Response) -> str:
+    """The error message for display: account ID hidden, cut to 200 characters."""
+    message = _ORG_ID.sub("[org]", _error_message(response))
+    return f": {message[:200]}" if message else ""
+
+
+def _retry_after_s(response: httpx.Response) -> float:
+    """How long a 429 asks us to wait: its header, else its message, else a default."""
+    try:
+        seconds = float(response.headers.get("retry-after", ""))
+    except ValueError:  # missing, or a date
+        seconds = math.nan
+    if math.isfinite(seconds) and seconds >= 0:
+        return seconds
+
+    match = _TRY_AGAIN.search(_error_message(response))
+    if match is None:
+        return DEFAULT_RATE_LIMIT_WAIT_S
+    return sum(float(n) * _UNIT_SECONDS[unit] for n, unit in _DURATION_PART.findall(match[1]))

@@ -1,14 +1,21 @@
 import asyncio
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Annotated
 
 import typer
 from pydantic import BaseModel, SecretStr, ValidationError
 
+from evalcrest.agents.test_designer.normal import design_normal_cases
 from evalcrest.config import Settings
-from evalcrest.graph.state import CaseInput
+from evalcrest.corpus import Chunk, CorpusError, load_corpus
+from evalcrest.graph.state import CaseInput, Suite
+from evalcrest.llm.cost import UnknownModelError
 from evalcrest.llm.gateway import LLMError, LLMGateway, Message
-from evalcrest.llm.ledger import CostLedger
+from evalcrest.llm.ledger import BudgetExceededError, CostLedger
 from evalcrest.llm.openai_compat import OpenAICompatibleProvider
 from evalcrest.llm.prices import PRICES
+from evalcrest.suites import SuiteError, write_suite
 from evalcrest.targets.studybuddy import StudyBuddyAdapter, StudyBuddyAuthError
 
 app = typer.Typer()
@@ -114,7 +121,11 @@ def ping(provider: str = "groq") -> None:
 async def _ping(settings: Settings, name: str, base_url: str, key: SecretStr, model: str) -> int:
     async with OpenAICompatibleProvider(name, base_url, key) as provider:
         gateway = LLMGateway(
-            provider, CostLedger(settings.run_budget_usd), PRICES, timeout_s=settings.llm_timeout_s
+            provider,
+            CostLedger(settings.run_budget_usd),
+            PRICES,
+            timeout_s=settings.llm_timeout_s,
+            rate_limit_retries=0,  # a health check reports the limit instead of waiting
         )
         try:
             pong = await gateway.structured(
@@ -135,4 +146,80 @@ async def _ping(settings: Settings, name: str, base_url: str, key: SecretStr, mo
         f"{call.latency_ms} ms, {call.input_tokens} tokens in / {call.output_tokens} out, "
         f"cost ${gateway.ledger.total_usd:.4f}"
     )
+    return 0
+
+
+DRAFTS_DIR = Path("suites/drafts")
+
+
+@app.command()
+def design(
+    corpus: Annotated[Path, typer.Argument(help="Folder of the target's PDFs.")],
+    per_page: Annotated[int, typer.Option(min=1, max=5, help="Questions per page.")] = 2,
+    max_pages: Annotated[int | None, typer.Option(min=1, help="Use the first N pages.")] = None,
+    out: Annotated[
+        Path | None, typer.Option(help="Draft file to write; never overwritten.")
+    ] = None,
+) -> None:
+    """Generate draft normal cases from a folder of the target's PDFs."""
+    settings = _load_settings()
+    if settings.groq_api_key is None:
+        typer.echo("GROQ_API_KEY is not set. Add it to your .env file.")
+        raise typer.Exit(code=2)
+
+    try:
+        chunks = load_corpus(corpus)
+    except CorpusError as e:
+        typer.echo(f"Can't read the corpus: {e}")
+        raise typer.Exit(code=2) from None
+    if max_pages is not None:
+        chunks = chunks[:max_pages]
+
+    if out is None:
+        out = DRAFTS_DIR / f"normal-{datetime.now(UTC):%Y%m%d-%H%M%S}.yaml"
+    if out.exists():  # checked before any LLM call, so a typo doesn't waste a run
+        typer.echo(f"{out} already exists. Choose another --out.")
+        raise typer.Exit(code=2)
+
+    code = asyncio.run(_design(settings, settings.groq_api_key, chunks, per_page, out))
+    raise typer.Exit(code=code)
+
+
+async def _design(
+    settings: Settings, key: SecretStr, chunks: list[Chunk], per_page: int, out: Path
+) -> int:
+    async with OpenAICompatibleProvider("groq", settings.groq_base_url, key) as provider:
+        gateway = LLMGateway(
+            provider, CostLedger(settings.run_budget_usd), PRICES, timeout_s=settings.llm_timeout_s
+        )
+        try:
+            result = await design_normal_cases(gateway, settings.designer_model, chunks, per_page)
+        except UnknownModelError as e:
+            typer.echo(f"Can't price the designer model: {e}. Add it to llm/prices.py.")
+            return 2
+        except BudgetExceededError:
+            typer.echo(f"Run budget of ${settings.run_budget_usd} reached. Nothing written.")
+            return 1
+
+    ledger = gateway.ledger
+    typer.echo(
+        f"{len(chunks)} pages, {len(ledger.calls)} LLM calls, "
+        f"{sum(c.input_tokens for c in ledger.calls)} tokens in / "
+        f"{sum(c.output_tokens for c in ledger.calls)} out, cost ${ledger.total_usd:.4f}"
+    )
+    if result.rejected:
+        typer.echo(f"Rejected {len(result.rejected)}:")
+        for reason in result.rejected:
+            typer.echo(f"  - {reason}")
+    if not result.cases:
+        typer.echo("No case passed the checks. Nothing written.")
+        return 1
+
+    try:
+        write_suite(Suite(suite=out.stem, target="studybuddy", cases=result.cases), out)
+    except SuiteError as e:
+        typer.echo(f"Couldn't write the drafts: {e}")
+        return 1
+    typer.echo(f"Wrote {len(result.cases)} draft cases to {out}")
+    typer.echo("Review each one; set status: approved on the ones you keep.")
     return 0

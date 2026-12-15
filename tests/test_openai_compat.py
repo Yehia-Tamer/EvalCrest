@@ -5,7 +5,7 @@ import pytest
 import respx
 from pydantic import BaseModel, SecretStr
 
-from evalcrest.llm.gateway import LLMError, Message
+from evalcrest.llm.gateway import LLMError, Message, RateLimitedError
 from evalcrest.llm.openai_compat import OpenAICompatibleProvider
 
 BASE_URL = "https://llm.test/v1"
@@ -141,3 +141,52 @@ async def test_long_provider_message_is_cut() -> None:
                 await provider.complete("m", MESSAGES, Verdict)
 
     assert str(exc_info.value).count("x") == 200
+
+
+# --- Rate limits ---
+
+
+@pytest.mark.parametrize(
+    ("headers", "message", "expected_s"),
+    [
+        ({"retry-after": "12"}, "Please try again in 99s.", 12.0),  # the header wins
+        ({}, "Please try again in 7.66s. Upgrade today.", 7.66),
+        ({}, "Please try again in 1m2.5s.", 62.5),
+        ({}, "Please try again in 530ms.", 0.53),
+        ({"retry-after": "soon"}, "Please try again in 3s.", 3.0),
+        ({"retry-after": "nan"}, "Slow down.", 10.0),
+        ({"retry-after": "-5"}, "Slow down.", 10.0),
+        ({}, "Slow down.", 10.0),
+    ],
+)
+async def test_429_carries_the_wait(
+    headers: dict[str, str], message: str, expected_s: float
+) -> None:
+    with respx.mock(base_url=BASE_URL) as mock:
+        mock.post("/chat/completions").respond(
+            429, headers=headers, json={"error": {"message": message}}
+        )
+
+        async with make_provider() as provider:
+            with pytest.raises(RateLimitedError) as exc_info:
+                await provider.complete("m", MESSAGES, Verdict)
+
+    assert exc_info.value.retry_after_s == pytest.approx(expected_s)
+
+
+async def test_wait_is_read_from_the_full_message_and_org_id_is_hidden() -> None:
+    message = (
+        "Rate limit reached for model `openai/gpt-oss-120b` in organization "
+        "`org_01abcdefghijklmnop` service tier `on_demand` on tokens per minute (TPM): "
+        "Limit 8000, Used 6601, Requested 2037. " + "x" * 100 + " Please try again in 4.785s."
+    )
+    with respx.mock(base_url=BASE_URL) as mock:
+        mock.post("/chat/completions").respond(429, json={"error": {"message": message}})
+
+        async with make_provider() as provider:
+            with pytest.raises(RateLimitedError) as exc_info:
+                await provider.complete("m", MESSAGES, Verdict)
+
+    assert exc_info.value.retry_after_s == pytest.approx(4.785)
+    assert "org_01abcdefghijklmnop" not in str(exc_info.value)
+    assert "tokens per minute" in str(exc_info.value)

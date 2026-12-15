@@ -40,3 +40,18 @@ def suite_version(suite: Suite) -> str:
 
     canonical = json.dumps(suite.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+
+
+def write_suite(suite: Suite, path: Path) -> None:
+    """Write a suite as YAML that load_suite reads back unchanged. Never overwrites a file."""
+
+    data = suite.model_dump(mode="json", exclude_defaults=True)
+    text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=100)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("x", encoding="utf-8") as f:
+            f.write(text)
+    except FileExistsError as e:
+        raise SuiteError(f"{path}: already exists; not overwriting") from e
+    except OSError as e:
+        raise SuiteError(f"{path}: cannot write file ({e.strerror})") from e
