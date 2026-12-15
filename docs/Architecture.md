@@ -53,7 +53,7 @@ flowchart LR
 | External system | Used for | Failure behavior |
 |---|---|---|
 | Target app (StudyBuddy) | System under test | Retries, then `infra_error`; gate `INCONCLUSIVE` above the error threshold |
-| Groq (free plan) | Test generation | HTTP errors, including `429` at the free-tier limit, become `LLMError` with the provider's own message; the run stops cleanly if the budget is hit |
+| Groq (free plan) | Test generation | A `429` at the free-tier limit is waited out and retried ([§11.1](#111-how-a-call-works-built)); other HTTP errors become `LLMError` with the provider's own message; the run stops cleanly if the budget is hit |
 | OpenRouter (`:free` models) | Judging, failure explanations | Same as Groq. Free variants can be retired without notice (seen 2026-12-09), so `evalcrest llm ping` is run before large runs |
 | LangSmith | Tracing Evalcrest; reading target traces | Evalcrest keeps working without it; diagnoses degrade to `unknown` |
 | PostgreSQL | System of record | Required; run fails fast at preflight if unreachable |
@@ -569,11 +569,12 @@ Agents never call a provider directly. They call `LLMGateway.structured(agent=..
 1. **Price check.** If the model is not in the price table, raise `UnknownModelError` before anything is sent.
 2. **Budget check.** `CostLedger.check()` raises `BudgetExceededError` once the run's spend reaches its budget (`RUN_BUDGET_USD`). It runs before every attempt, so a retry can't exceed the budget either; a run can overshoot by at most one call.
 3. **Provider call with a timeout.** The provider gets the messages and the JSON Schema of the requested model. `asyncio.timeout` (default 30 s, `LLM_TIMEOUT_S`) cancels a stalled call and raises `LLMError`. Timeouts are not retried.
-4. **Validation in the gateway.** The provider returns raw text; the gateway validates it against the schema itself, because providers don't always honor the requested schema.
-5. **One retry with feedback.** On a validation failure the gateway sends the model its own bad reply plus the validation error and asks again once. A second failure raises `LLMError`; it is never recorded as a pass.
-6. **Every attempt is recorded.** `LLMCall` (agent, model, tokens, cost, latency, ok, error) goes into the run's `CostLedger`, including failed attempts and timeouts, because tokens are spent either way.
+4. **Rate limits are waited out.** On a `429` the provider raises `RateLimitedError` (a kind of `LLMError`) with the wait it was given: the `retry-after` header, else the "try again in …" text, else 10 s. The gateway waits and retries up to 3 times. The wait is outside the call's timeout, so it isn't mistaken for a stalled call. A wait over 60 s fails at once, because it usually means an hourly or daily limit. `evalcrest llm ping` never waits: a health check should report the limit.
+5. **Validation in the gateway.** The provider returns raw text; the gateway validates it against the schema itself, because providers don't always honor the requested schema.
+6. **One retry with feedback.** Separately from rate limits, on a validation failure the gateway sends the model its own bad reply plus the validation error and asks again once. A second failure raises `LLMError`; it is never recorded as a pass.
+7. **Every attempt is recorded.** `LLMCall` (agent, model, tokens, cost, latency, ok, error) goes into the run's `CostLedger`, including invalid replies, timeouts and rate-limited attempts. Attempts that got no reply are recorded with zero tokens.
 
-**Providers.** `Provider` is a protocol with one method, `complete(model, messages, schema) -> ProviderReply`. `OpenAICompatibleProvider` implements it over httpx for any OpenAI-compatible `/chat/completions` API (Groq, OpenRouter), requesting `response_format: json_schema` at temperature 0. HTTP and network errors become `LLMError` carrying the provider's name, status code and the provider's own error message (cut to 200 characters). The API key appears only in the request header; tests check that it never reaches an error message. Tests use a fake provider and respx, so no test makes a network call.
+**Providers.** `Provider` is a protocol with one method, `complete(model, messages, schema) -> ProviderReply`. `OpenAICompatibleProvider` implements it over httpx for any OpenAI-compatible `/chat/completions` API (Groq, OpenRouter), requesting `response_format: json_schema` at temperature 0. HTTP and network errors become `LLMError` carrying the provider's name, status code and the provider's own error message (account ID hidden, cut to 200 characters). The API key appears only in the request header; tests check that it never reaches an error message. Tests use a fake provider and respx, so no test makes a network call.
 
 **Cost accounting.** Cost = input tokens × input price + output tokens × output price, per million tokens, from a dated price table (`llm/prices.py`). Free models are listed at `0.0`. A model missing from the table is an error, never a silent `0.0`, so a mistyped model ID can't bypass the budget. A reply without token usage is also an error, for the same reason. Known limit: prices are keyed by model ID only; the same ID can cost differently on different providers, so the table will be keyed by provider and model once a second provider serves the same model.
 
@@ -584,7 +585,7 @@ Agents never call a provider directly. They call `LLMGateway.structured(agent=..
 - **Prompts as files.** `src/evalcrest/prompts/<agent>/<name>.md`, each with front matter `version: x.y.z`, stored on every output.
 - **Calibration guard.** CI fails if a judge prompt or judge model changes without a matching calibration report in `calibration/`.
 - **Caching.** Judge calls cached by `sha256(model, prompt_version, rendered_input)`.
-- **Rate-limit handling.** Backoff on `429` within the free-tier limits, and concurrency per provider.
+- **Concurrency per provider**, within the free-tier limits.
 - **LangSmith tracing** for every gateway call, with `run_id`, `case_id`, `agent` and `prompt_version` (M2).
 - **Self-preference check.** Calibration compares the Judge with a model from another family on the same labels.
 

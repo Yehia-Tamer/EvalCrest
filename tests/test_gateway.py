@@ -4,7 +4,13 @@ import pytest
 from pydantic import BaseModel
 
 from evalcrest.llm.cost import ModelPrice, UnknownModelError
-from evalcrest.llm.gateway import LLMError, LLMGateway, Message, ProviderReply
+from evalcrest.llm.gateway import (
+    LLMError,
+    LLMGateway,
+    Message,
+    ProviderReply,
+    RateLimitedError,
+)
 from evalcrest.llm.ledger import BudgetExceededError, CostLedger, LLMCall
 
 PRICES = {"m": ModelPrice(input_per_mtok=1.0, output_per_mtok=5.0)}
@@ -150,3 +156,73 @@ def test_bad_timeout_is_rejected(timeout: float) -> None:
 
     with pytest.raises(ValueError, match="Timeout must be greater than 0"):
         LLMGateway(provider, CostLedger(1.0), PRICES, timeout)
+
+
+# --- Rate limits ---
+
+
+class RateLimitedProvider(FakeProvider):
+    """Refuses the first calls with a 429, one per wait given, then replies normally."""
+
+    def __init__(self, *texts: str, waits: list[float]) -> None:
+        super().__init__(*texts)
+        self.waits = list(waits)
+
+    async def complete(
+        self, model: str, messages: list[Message], schema: type[BaseModel]
+    ) -> ProviderReply:
+        if self.waits:
+            self.calls.append(list(messages))
+            raise RateLimitedError("groq: HTTP 429", retry_after_s=self.waits.pop(0))
+        return await super().complete(model, messages, schema)
+
+
+async def test_rate_limited_call_is_retried() -> None:
+    provider = RateLimitedProvider(VALID, waits=[0, 0, 0])
+    gateway = LLMGateway(provider, CostLedger(1.0), PRICES)
+
+    verdict = await gateway.structured(agent="judge", model="m", schema=Verdict, messages=MESSAGES)
+
+    assert verdict.passed is True
+    assert [c.ok for c in gateway.ledger.calls] == [False, False, False, True]
+
+
+async def test_rate_limit_wait_does_not_count_against_the_timeout() -> None:
+    provider = RateLimitedProvider(VALID, waits=[0.3])
+    gateway = LLMGateway(provider, CostLedger(1.0), PRICES, timeout_s=0.1)
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+
+    await gateway.structured(agent="judge", model="m", schema=Verdict, messages=MESSAGES)
+
+    assert loop.time() - start >= 0.25  # it really waited, for longer than the timeout
+
+
+async def test_rate_limit_gives_up_after_three_retries() -> None:
+    provider = RateLimitedProvider(VALID, waits=[0, 0, 0, 0])
+    gateway = LLMGateway(provider, CostLedger(1.0), PRICES)
+
+    with pytest.raises(LLMError, match="HTTP 429"):
+        await gateway.structured(agent="judge", model="m", schema=Verdict, messages=MESSAGES)
+
+    assert len(provider.calls) == 4
+
+
+async def test_long_rate_limit_wait_fails_at_once() -> None:
+    provider = RateLimitedProvider(VALID, waits=[600])
+    gateway = LLMGateway(provider, CostLedger(1.0), PRICES)
+
+    with pytest.raises(LLMError, match="HTTP 429"):
+        await gateway.structured(agent="judge", model="m", schema=Verdict, messages=MESSAGES)
+
+    assert len(provider.calls) == 1
+
+
+async def test_rate_limit_does_not_use_up_the_repair_retry() -> None:
+    provider = RateLimitedProvider(INVALID, VALID, waits=[0])
+    gateway = LLMGateway(provider, CostLedger(1.0), PRICES)
+
+    verdict = await gateway.structured(agent="judge", model="m", schema=Verdict, messages=MESSAGES)
+
+    assert verdict.passed is True
+    assert len(provider.calls) == 3

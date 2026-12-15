@@ -151,6 +151,8 @@ Two consequences worth stating plainly: **only the Runner can talk to the target
 - Adversarial content comes only from the curated library. No novel harmful content, no real personal data. Jailbreak cases expect `refuse`.
 - Never generate adversarial cases for a target that fails `target.authorize`.
 
+> **M1 status.** Grounding is checked deterministically: every `must_include` phrase must appear on the gold page, ignoring case, whitespace, line-end hyphenation and lookalike characters. The LLM answerability check and the near-duplicate check (cosine ≥ 0.92) arrive in M2. Until then, exact repeats are caught by the content-hash case ID and near-duplicates by human review.
+
 **Failure handling.** Invalid structured output → one repair retry → skip that chunk and log it. Budget reached → stop and write what is complete.
 
 **How we know it works.** Test validity ≥ 90% on a human-rated random sample; document coverage; duplicate rate; quarantine rate and reasons.
@@ -508,3 +510,10 @@ For owner-led code, give a hint first and the full fix only if asked.
 ## 19. When unsure
 
 Ask. If the owner isn't available, make the smallest change that works and leave a `TODO(#issue)` explaining the open question. Don't guess at requirements.
+
+## Teaching mode
+- Before writing code, propose a short plan and wait for my approval.
+- Keep each change small (one feature, ideally under ~150 lines).
+- After each change, explain what you did file by file, why, and one alternative you rejected.
+- Do not implement core evaluation logic (Judge scoring, Diagnostician clustering, graph state) unless I explicitly ask; instead explain the approach and review my implementation.
+- When you use a library feature or pattern I haven't used before, name it and give a one-line explanation.

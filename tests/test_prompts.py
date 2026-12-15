@@ -16,14 +16,14 @@ def write_prompt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> 
 def test_real_prompt_loads() -> None:
     prompt = load_prompt("test_designer", "normal")
 
-    assert prompt.version == "1.0.0"
+    assert prompt.version == "1.2.0"
     assert "$chunk_text" in prompt.template
 
 
 def test_ref_combines_agent_name_and_version() -> None:
     prompt = load_prompt("test_designer", "normal")
 
-    assert prompt.ref == "test_designer.normal@1.0.0"
+    assert prompt.ref == "test_designer.normal@1.2.0"
 
 
 def test_render_fills_every_placeholder() -> None:

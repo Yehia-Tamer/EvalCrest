@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from evalcrest.suites import SuiteError, load_suite, suite_version
+from evalcrest.suites import write_suite as save_suite
 
 SAMPLE_SUITE = Path(__file__).parent.parent / "suites" / "examples" / "sample.yaml"
 
@@ -131,3 +132,26 @@ def test_example_suite_loads() -> None:
 
     assert [c.category for c in suite.cases] == ["normal", "edge"]
     assert len(suite.approved()) == 2
+
+
+# --- write_suite ---
+
+
+def test_written_suite_loads_back_unchanged(tmp_path: Path) -> None:
+    suite = load_suite(SAMPLE_SUITE)
+    path = tmp_path / "drafts" / "copy.yaml"  # the folder doesn't exist yet
+
+    save_suite(suite, path)
+
+    assert load_suite(path) == suite
+    assert suite_version(load_suite(path)) == suite_version(suite)
+
+
+def test_write_suite_never_overwrites(tmp_path: Path) -> None:
+    path = tmp_path / "taken.yaml"
+    path.write_text("keep me", encoding="utf-8")
+
+    with pytest.raises(SuiteError, match="already exists"):
+        save_suite(load_suite(SAMPLE_SUITE), path)
+
+    assert path.read_text(encoding="utf-8") == "keep me"
