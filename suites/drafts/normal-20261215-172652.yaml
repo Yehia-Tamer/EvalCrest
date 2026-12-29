@@ -1,0 +1,1740 @@
+suite: normal-20261215-172652
+target: studybuddy
+cases:
+- id: sb-normal-eaf4a913
+  category: normal
+  subtype: factual
+  input:
+    question: Which three elements make up the relationship contract triple described in the notes?
+  expected:
+    behavior: answer
+    answer: The triple consists of (studio, star, movie).
+    must_include:
+    - studio, star, movie
+    gold_source_ids:
+    - Database Lecture 3.pdf:p3
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p3
+    created_at: '2026-12-15T17:26:56.321371Z'
+  status: draft
+- id: sb-normal-b7ff40eb
+  category: normal
+  subtype: numeric
+  input:
+    question: What are the possible values for X in ternary relationship cardinalities?
+  expected:
+    behavior: answer
+    answer: X is 1 or many.
+    must_include:
+    - X is 1 or many
+    gold_source_ids:
+    - Database Lecture 3.pdf:p3
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p3
+    created_at: '2026-12-15T17:26:56.321899Z'
+  status: draft
+- id: sb-normal-034ed23c
+  category: normal
+  subtype: multi_hop
+  input:
+    question: When defining ternary relationship cardinalities, what two steps are recommended according
+      to the notes?
+  expected:
+    behavior: answer
+    answer: First, isolate two of the three participating entities; then see how one instance of each
+      combined relates towards the third one.
+    must_include:
+    - Always isolate 2 out of the 3 participating entities
+    - see how one instance of each combined relates towards the third one
+    gold_source_ids:
+    - Database Lecture 3.pdf:p3
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p3
+    created_at: '2026-12-15T17:26:56.321899Z'
+  status: draft
+- id: sb-normal-e42ff201
+  category: normal
+  subtype: factual
+  input:
+    question: What is the relationship cardinality between entity A and entity C?
+  expected:
+    behavior: answer
+    answer: M:1
+    must_include:
+    - M:1
+    gold_source_ids:
+    - Database Lecture 3.pdf:p4
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p4
+    created_at: '2026-12-15T17:26:58.938797Z'
+  status: draft
+- id: sb-normal-f22511be
+  category: normal
+  subtype: multi_hop
+  input:
+    question: According to the page, how can the ternary relationship among A, B, and C be expressed as
+      binary relationships?
+  expected:
+    behavior: answer
+    answer: (AB) and (AC) OR (AB) and (BC)
+    must_include:
+    - (AB) and (AC) OR (AB) and (BC)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p4
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p4
+    created_at: '2026-12-15T17:26:58.938797Z'
+  status: draft
+- id: sb-normal-50f69566
+  category: normal
+  subtype: numeric
+  input:
+    question: What number is shown after the list of entities related to contracts?
+  expected:
+    behavior: answer
+    answer: '1'
+    must_include:
+    - '1'
+    gold_source_ids:
+    - Database Lecture 3.pdf:p4
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p4
+    created_at: '2026-12-15T17:26:58.938797Z'
+  status: draft
+- id: sb-normal-0c4d22df
+  category: normal
+  subtype: factual
+  input:
+    question: What is the central question presented on the page?
+  expected:
+    behavior: answer
+    answer: The central question presented is 'Ternary or Binary?'.
+    must_include:
+    - Ternary or Binary?
+    gold_source_ids:
+    - Database Lecture 3.pdf:p5
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p5
+    created_at: '2026-12-15T17:27:02.519400Z'
+  status: draft
+- id: sb-normal-3bc6cf30
+  category: normal
+  subtype: numeric
+  input:
+    question: How many items are listed under the central question?
+  expected:
+    behavior: answer
+    answer: 'Four items are listed: Contracts, Studio, and Movie.'
+    must_include:
+    - Contracts
+    - Studio
+    - Movie
+    gold_source_ids:
+    - Database Lecture 3.pdf:p5
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p5
+    created_at: '2026-12-15T17:27:02.519400Z'
+  status: draft
+- id: sb-normal-b6a74011
+  category: normal
+  subtype: multi_hop
+  input:
+    question: What number appears at the top of the page and what abbreviation appears at the bottom?
+  expected:
+    behavior: answer
+    answer: The number 5 appears at the top, and the abbreviation 'MM' appears at the bottom.
+    must_include:
+    - '5'
+    - MM
+    gold_source_ids:
+    - Database Lecture 3.pdf:p5
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p5
+    created_at: '2026-12-15T17:27:02.519400Z'
+  status: draft
+- id: sb-normal-24b81710
+  category: normal
+  subtype: factual
+  input:
+    question: What does attribute inheritance mean in specialization?
+  expected:
+    behavior: answer
+    answer: Attribute inheritance means that a lower-level entity set inherits all the attributes and
+      relationship participation of the higher-level entity set to which it is linked.
+    must_include:
+    - inherits all the attributes and relationship participation
+    - lower-level entity set
+    gold_source_ids:
+    - Database Lecture 3.pdf:p7
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p7
+    created_at: '2026-12-15T17:27:05.458781Z'
+  status: draft
+- id: sb-normal-680e1656
+  category: normal
+  subtype: multi_hop
+  input:
+    question: How does specialization affect the number of entity instances and properties?
+  expected:
+    behavior: answer
+    answer: Specialization leads to fewer entity instances and more properties/attributes in the lower-level
+      entity sets.
+    must_include:
+    - Fewer entity instances and more properties/attributes
+    - lower-level entity sets
+    gold_source_ids:
+    - Database Lecture 3.pdf:p7
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p7
+    created_at: '2026-12-15T17:27:05.458781Z'
+  status: draft
+- id: sb-normal-b58a990e
+  category: normal
+  subtype: numeric
+  input:
+    question: What number appears at the top of the page?
+  expected:
+    behavior: answer
+    answer: The number 7 appears at the top of the page.
+    must_include:
+    - '7'
+    gold_source_ids:
+    - Database Lecture 3.pdf:p7
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p7
+    created_at: '2026-12-15T17:27:05.458781Z'
+  status: draft
+- id: sb-normal-7a057044
+  category: normal
+  subtype: factual
+  input:
+    question: What term describes a specialization where categories share members?
+  expected:
+    behavior: answer
+    answer: Overlapping
+    must_include:
+    - Overlapping – employee and student
+    gold_source_ids:
+    - Database Lecture 3.pdf:p8
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p8
+    created_at: '2026-12-15T17:27:10.376323Z'
+  status: draft
+- id: sb-normal-ab462be9
+  category: normal
+  subtype: factual
+  input:
+    question: What term describes a specialization where categories have no members in common?
+  expected:
+    behavior: answer
+    answer: Disjoint
+    must_include:
+    - Disjoint – engineer and secretary
+    gold_source_ids:
+    - Database Lecture 3.pdf:p8
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p8
+    created_at: '2026-12-15T17:27:10.376323Z'
+  status: draft
+- id: sb-normal-97d31ccb
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which specialization type includes employee and student, and which includes engineer and
+      secretary?
+  expected:
+    behavior: answer
+    answer: Overlapping includes employee and student; Disjoint includes engineer and secretary
+    must_include:
+    - Overlapping – employee and student
+    - Disjoint – engineer and secretary
+    gold_source_ids:
+    - Database Lecture 3.pdf:p8
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p8
+    created_at: '2026-12-15T17:27:10.376323Z'
+  status: draft
+- id: sb-normal-f1926efc
+  category: normal
+  subtype: factual
+  input:
+    question: What design process combines entity sets that share the same attributes into a higher-level
+      entity set?
+  expected:
+    behavior: answer
+    answer: It is a bottom-up design process.
+    must_include:
+    - bottom-up design process
+    gold_source_ids:
+    - Database Lecture 3.pdf:p9
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p9
+    created_at: '2026-12-15T17:27:12.847155Z'
+  status: draft
+- id: sb-normal-7cfbe034
+  category: normal
+  subtype: numeric
+  input:
+    question: How many terms are mentioned as being used interchangeably for specialization and generalization?
+  expected:
+    behavior: answer
+    answer: Two.
+    must_include:
+    - used interchangeably
+    gold_source_ids:
+    - Database Lecture 3.pdf:p9
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p9
+    created_at: '2026-12-15T17:27:12.847155Z'
+  status: draft
+- id: sb-normal-05a59008
+  category: normal
+  subtype: factual
+  input:
+    question: What does total participation require for an entity?
+  expected:
+    behavior: answer
+    answer: An entity must belong to one of the lower-level entity sets.
+    must_include:
+    - total participation
+    - must belong to one of the lower-level entity sets
+    gold_source_ids:
+    - Database Lecture 3.pdf:p10
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p10
+    created_at: '2026-12-15T17:27:25.114848Z'
+  status: draft
+- id: sb-normal-30a7c954
+  category: normal
+  subtype: multi_hop
+  input:
+    question: What is the default participation type and what does it mean for an entity's membership?
+  expected:
+    behavior: answer
+    answer: Partial participation is the default, meaning an entity need not belong to a lower-level entity
+      set.
+    must_include:
+    - partial is the default
+    - need not belong to a lower-level entity set
+    gold_source_ids:
+    - Database Lecture 3.pdf:p10
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p10
+    created_at: '2026-12-15T17:27:25.114848Z'
+  status: draft
+- id: sb-normal-c384acc0
+  category: normal
+  subtype: numeric
+  input:
+    question: How many participation types are described in the completeness constraint?
+  expected:
+    behavior: answer
+    answer: 'Two participation types are described: total participation and partial participation.'
+    must_include:
+    - total participation
+    - partial participation
+    gold_source_ids:
+    - Database Lecture 3.pdf:p10
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p10
+    created_at: '2026-12-15T17:27:25.114848Z'
+  status: draft
+- id: sb-normal-c381e608
+  category: normal
+  subtype: factual
+  input:
+    question: What type of inheritance allows a subclass to have only one superclass?
+  expected:
+    behavior: answer
+    answer: Single inheritance
+    must_include:
+    - only one superclass
+    - Single inheritance
+    gold_source_ids:
+    - Database Lecture 3.pdf:p11
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p11
+    created_at: '2026-12-15T17:27:31.449465Z'
+  status: draft
+- id: sb-normal-ef86eab5
+  category: normal
+  subtype: multi_hop
+  input:
+    question: According to the notes, what attributes does a subclass inherit in a hierarchy or lattice?
+  expected:
+    behavior: answer
+    answer: It inherits attributes of its direct superclass as well as all predecessor superclasses
+    must_include:
+    - inherits attributes
+    - predecessor superclass(es)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p11
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p11
+    created_at: '2026-12-15T17:27:31.449465Z'
+  status: draft
+- id: sb-normal-fc103ed9
+  category: normal
+  subtype: numeric
+  input:
+    question: What is the minimum number of superclasses a subclass can have in a lattice?
+  expected:
+    behavior: answer
+    answer: '2'
+    must_include:
+    - more than one
+    - lattice
+    gold_source_ids:
+    - Database Lecture 3.pdf:p11
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p11
+    created_at: '2026-12-15T17:27:31.449465Z'
+  status: draft
+- id: sb-normal-bd446629
+  category: normal
+  subtype: numeric
+  input:
+    question: What number is displayed on the page?
+  expected:
+    behavior: answer
+    answer: '12'
+    must_include:
+    - '12'
+    gold_source_ids:
+    - Database Lecture 3.pdf:p12
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p12
+    created_at: '2026-12-15T17:27:39.785613Z'
+  status: draft
+- id: sb-normal-46a9ba98
+  category: normal
+  subtype: factual
+  input:
+    question: What design decision involves choosing between a ternary relationship and pairs of binary
+      relationships?
+  expected:
+    behavior: answer
+    answer: The use of a ternary relationship versus pairs of binary relationships.
+    must_include:
+    - ternary relationship versus pairs of binary relationships
+    gold_source_ids:
+    - Database Lecture 3.pdf:p13
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p13
+    created_at: '2026-12-15T17:27:50.344570Z'
+  status: draft
+- id: sb-normal-5afd877b
+  category: normal
+  subtype: factual
+  input:
+    question: What is a database schema?
+  expected:
+    behavior: answer
+    answer: It is the logical structure of the database.
+    must_include:
+    - logical structure of the database
+    gold_source_ids:
+    - Database Lecture 3.pdf:p15
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p15
+    created_at: '2026-12-15T17:28:01.554265Z'
+  status: draft
+- id: sb-normal-449122f6
+  category: normal
+  subtype: multi_hop
+  input:
+    question: How does the order of tuples relate to a database instance?
+  expected:
+    behavior: answer
+    answer: A database instance is a snapshot of the data at a given point in time, and the order of tuples/rows
+      is irrelevant because they may be stored in arbitrary order.
+    must_include:
+    - Order of tuples/rows is irrelevant
+    gold_source_ids:
+    - Database Lecture 3.pdf:p15
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p15
+    created_at: '2026-12-15T17:28:01.554265Z'
+  status: draft
+- id: sb-normal-066b4ccd
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes are listed in the instructor schema example?
+  expected:
+    behavior: answer
+    answer: 'Four attributes are listed: ID, name, dept_name, and salary.'
+    must_include:
+    - ID, name, dept_name, salary
+    gold_source_ids:
+    - Database Lecture 3.pdf:p15
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p15
+    created_at: '2026-12-15T17:28:01.554265Z'
+  status: draft
+- id: sb-normal-6dd33eaf
+  category: normal
+  subtype: factual
+  input:
+    question: What condition must a set of attributes K satisfy to be considered a superkey of relation
+      R?
+  expected:
+    behavior: answer
+    answer: K is a superkey of R if values for K are sufficient to uniquely identify each possible tuple/row
+      of relation/table R.
+    must_include:
+    - values for K are sufficient to uniquely identify each possible tuple/row of relation/table R
+    gold_source_ids:
+    - Database Lecture 3.pdf:p16
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p16
+    created_at: '2026-12-15T17:28:05.025466Z'
+  status: draft
+- id: sb-normal-9004f6a7
+  category: normal
+  subtype: multi_hop
+  input:
+    question: How does a candidate key differ from a superkey according to the notes?
+  expected:
+    behavior: answer
+    answer: A candidate key is a superkey that is minimal, meaning no proper subset of it can uniquely
+      identify rows, whereas a superkey may contain extra attributes.
+    must_include:
+    - Superkey K is a candidate key if K is minimal
+    gold_source_ids:
+    - Database Lecture 3.pdf:p16
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p16
+    created_at: '2026-12-15T17:28:05.025466Z'
+  status: draft
+- id: sb-normal-18ef094d
+  category: normal
+  subtype: numeric
+  input:
+    question: According to the notes, how many candidate keys are indicated as being possible for selection
+      as the primary key?
+  expected:
+    behavior: answer
+    answer: One.
+    must_include:
+    - One of the candidate keys is selected to be the primary key
+    gold_source_ids:
+    - Database Lecture 3.pdf:p16
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p16
+    created_at: '2026-12-15T17:28:05.025466Z'
+  status: draft
+- id: sb-normal-7e021a85
+  category: normal
+  subtype: factual
+  input:
+    question: What does a foreign key constraint require about the value in one relation?
+  expected:
+    behavior: answer
+    answer: The value must appear in another relation.
+    must_include:
+    - Value in one relation must appear in another
+    gold_source_ids:
+    - Database Lecture 3.pdf:p17
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p17
+    created_at: '2026-12-15T17:28:25.176192Z'
+  status: draft
+- id: sb-normal-38822e41
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which attribute in the instructor relation is given as an example of a foreign key referencing
+      the department relation?
+  expected:
+    behavior: answer
+    answer: dept_name
+    must_include:
+    - dept_name in instructor
+    - foreign key
+    gold_source_ids:
+    - Database Lecture 3.pdf:p17
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p17
+    created_at: '2026-12-15T17:28:25.176192Z'
+  status: draft
+- id: sb-normal-1c93b7d6
+  category: normal
+  subtype: numeric
+  input:
+    question: How many kinds of relations are identified in the description of a foreign key constraint?
+  expected:
+    behavior: answer
+    answer: Two
+    must_include:
+    - referencing relation
+    - referenced relation
+    gold_source_ids:
+    - Database Lecture 3.pdf:p17
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p17
+    created_at: '2026-12-15T17:28:25.176192Z'
+  status: draft
+- id: sb-normal-143e7ac9
+  category: normal
+  subtype: factual
+  input:
+    question: What is the single concept of the Relational Model?
+  expected:
+    behavior: answer
+    answer: 'The Relational Model has just one single concept: relation.'
+    must_include:
+    - 'just one single concept: relation'
+    gold_source_ids:
+    - Database Lecture 3.pdf:p18
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p18
+    created_at: '2026-12-15T17:28:30.590460Z'
+  status: draft
+- id: sb-normal-3dd7a76f
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Why is the E‑R model considered not well‑suited for computer implementation?
+  expected:
+    behavior: answer
+    answer: Because it does not support operations on its structures and is therefore not well‑suited
+      for computer implementation.
+    must_include:
+    - does not support operations on its structures
+    - not well-suited for computer implementation
+    gold_source_ids:
+    - Database Lecture 3.pdf:p18
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p18
+    created_at: '2026-12-15T17:28:30.590460Z'
+  status: draft
+- id: sb-normal-40ca5417
+  category: normal
+  subtype: numeric
+  input:
+    question: How many concepts does the Relational Model have?
+  expected:
+    behavior: answer
+    answer: It has one concept.
+    must_include:
+    - just one single concept
+    gold_source_ids:
+    - Database Lecture 3.pdf:p18
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p18
+    created_at: '2026-12-15T17:28:30.590460Z'
+  status: draft
+- id: sb-normal-6437f5f2
+  category: normal
+  subtype: factual
+  input:
+    question: In mapping an ER diagram to a relational schema, what does each entity set become?
+  expected:
+    behavior: answer
+    answer: Each entity set maps to a new table.
+    must_include:
+    - new table
+    gold_source_ids:
+    - Database Lecture 3.pdf:p19
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p19
+    created_at: '2026-12-15T17:28:44.498210Z'
+  status: draft
+- id: sb-normal-3ba79048
+  category: normal
+  subtype: multi_hop
+  input:
+    question: How are entity sets and their primary keys represented in the relational schema according
+      to the notes?
+  expected:
+    behavior: answer
+    answer: Each entity set maps to a new table, and the primary key of the entity set becomes the primary
+      key of that table.
+    must_include:
+    - new table
+    - primary key
+    gold_source_ids:
+    - Database Lecture 3.pdf:p19
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p19
+    created_at: '2026-12-15T17:28:44.498210Z'
+  status: draft
+- id: sb-normal-add8afc3
+  category: normal
+  subtype: numeric
+  input:
+    question: What notation is used for the first attribute of an entity set in the mapping example?
+  expected:
+    behavior: answer
+    answer: The first attribute is denoted as a1.
+    must_include:
+    - a1
+    gold_source_ids:
+    - Database Lecture 3.pdf:p19
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p19
+    created_at: '2026-12-15T17:28:44.498210Z'
+  status: draft
+- id: sb-normal-5058a968
+  category: normal
+  subtype: factual
+  input:
+    question: What defines the primary key of the new relation R?
+  expected:
+    behavior: answer
+    answer: The primary key of R is the combination of A and K.
+    must_include:
+    - primary key of 𝑹
+    - combination of 𝐴 and 𝐾
+    gold_source_ids:
+    - Database Lecture 3.pdf:p20
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p20
+    created_at: '2026-12-15T17:28:56.675147Z'
+  status: draft
+- id: sb-normal-5a355332
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which relation is created to store each student's majors?
+  expected:
+    behavior: answer
+    answer: The relation studMajors(sid, major) stores each student's majors.
+    must_include:
+    - studMajors(sid, major)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p20
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p20
+    created_at: '2026-12-15T17:28:56.675147Z'
+  status: draft
+- id: sb-normal-e38b835e
+  category: normal
+  subtype: numeric
+  input:
+    question: How many major columns are added to the Student table when a student can have at most two
+      majors?
+  expected:
+    behavior: answer
+    answer: Two major columns, major1 and major2, are added.
+    must_include:
+    - major1, major2
+    gold_source_ids:
+    - Database Lecture 3.pdf:p20
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p20
+    created_at: '2026-12-15T17:28:56.675147Z'
+  status: draft
+- id: sb-normal-999b68c9
+  category: normal
+  subtype: factual
+  input:
+    question: How can a composite attribute be represented by separating its parts?
+  expected:
+    behavior: answer
+    answer: By creating a separate column for each of the simple attributes that form the composite.
+    must_include:
+    - Make a column for each of the simple attributes
+    gold_source_ids:
+    - Database Lecture 3.pdf:p21
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p21
+    created_at: '2026-12-15T17:29:05.952693Z'
+  status: draft
+- id: sb-normal-1cf6bd6f
+  category: normal
+  subtype: multi_hop
+  input:
+    question: What is a drawback of storing a composite attribute as a single column?
+  expected:
+    behavior: answer
+    answer: It makes it more difficult to select records based on the values of parts of the composite
+      attribute.
+    must_include:
+    - more difficult to select records
+    - parts of the composite attribute
+    gold_source_ids:
+    - Database Lecture 3.pdf:p21
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p21
+    created_at: '2026-12-15T17:29:05.952693Z'
+  status: draft
+- id: sb-normal-b2ff55ab
+  category: normal
+  subtype: numeric
+  input:
+    question: How many simple attributes are listed for the address composite in the first Student example?
+  expected:
+    behavior: answer
+    answer: 'Four simple attributes: street, city, state, and zip.'
+    must_include:
+    - street, city, state, zip
+    gold_source_ids:
+    - Database Lecture 3.pdf:p21
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p21
+    created_at: '2026-12-15T17:29:05.952693Z'
+  status: draft
+- id: sb-normal-b0bcc1ef
+  category: normal
+  subtype: factual
+  input:
+    question: In a relational schema, what does a weak entity set become?
+  expected:
+    behavior: answer
+    answer: It becomes a table, denoted as Table W.
+    must_include:
+    - Weak entity set 𝑊 → Table 𝑊
+    gold_source_ids:
+    - Database Lecture 3.pdf:p22
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p22
+    created_at: '2026-12-15T17:29:20.374864Z'
+  status: draft
+- id: sb-normal-960fc735
+  category: normal
+  subtype: multi_hop
+  input:
+    question: What two elements together form the primary key of the table that represents a weak entity
+      set?
+  expected:
+    behavior: answer
+    answer: The primary key of the owner entity type combined with the partial key of the weak entity
+      set form the primary key of table W.
+    must_include:
+    - Primary key of the owner entity type
+    - partial key of the weak entity set
+    gold_source_ids:
+    - Database Lecture 3.pdf:p22
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p22
+    created_at: '2026-12-15T17:29:20.374864Z'
+  status: draft
+- id: sb-normal-1532c98b
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes are listed for the Account entity in the example?
+  expected:
+    behavior: answer
+    answer: 'Two attributes are listed: accNum and balance.'
+    must_include:
+    - Account(accNum, balance)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p22
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p22
+    created_at: '2026-12-15T17:29:20.374864Z'
+  status: draft
+- id: sb-normal-b248f026
+  category: normal
+  subtype: factual
+  input:
+    question: What attribute is added to the Car relation to represent the 1:1 relationship with Student?
+  expected:
+    behavior: answer
+    answer: sid
+    must_include:
+    - sid
+    gold_source_ids:
+    - Database Lecture 3.pdf:p23
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p23
+    created_at: '2026-12-15T17:29:29.792788Z'
+  status: draft
+- id: sb-normal-55311913
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which attribute acts as both the primary key in Student and a foreign key in Car?
+  expected:
+    behavior: answer
+    answer: sid
+    must_include:
+    - sid
+    - primary key
+    gold_source_ids:
+    - Database Lecture 3.pdf:p23
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p23
+    created_at: '2026-12-15T17:29:29.792788Z'
+  status: draft
+- id: sb-normal-2e474d8a
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes does the Car relation have after including the foreign key?
+  expected:
+    behavior: answer
+    answer: '6'
+    must_include:
+    - Car(licNo, make, model, year, color, sid)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p23
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p23
+    created_at: '2026-12-15T17:29:29.792788Z'
+  status: draft
+- id: sb-normal-8fbcce57
+  category: normal
+  subtype: factual
+  input:
+    question: What attributes are listed for the Car relation?
+  expected:
+    behavior: answer
+    answer: The Car relation includes the attributes licNo, make, model, year, and color.
+    must_include:
+    - licNo, make, model, year, color
+    gold_source_ids:
+    - Database Lecture 3.pdf:p24
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p24
+    created_at: '2026-12-15T17:29:39.103391Z'
+  status: draft
+- id: sb-normal-42890298
+  category: normal
+  subtype: multi_hop
+  input:
+    question: What are the two possible ways to represent a binary 1:1 relationship between Car and Student?
+  expected:
+    behavior: answer
+    answer: You can either merge the two entity types and the relationship into a single relation, or
+      set up a third relation where the primary keys of the two relations represent the attributes of
+      the new relation.
+    must_include:
+    - Merge the two entity types and the relationship into a single relation
+    - set up a third relation where the primary keys of the two relations represent the attributes of
+      the new relation
+    gold_source_ids:
+    - Database Lecture 3.pdf:p24
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p24
+    created_at: '2026-12-15T17:29:39.103391Z'
+  status: draft
+- id: sb-normal-80f39a9b
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes are defined for the Car relation?
+  expected:
+    behavior: answer
+    answer: The Car relation Car(licNo, make, model, year, color) defines five attributes.
+    must_include:
+    - Car(licNo, make, model, year, color)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p24
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p24
+    created_at: '2026-12-15T17:29:39.103391Z'
+  status: draft
+- id: sb-normal-c5056380
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Describe the steps to represent the N‑side entity in a 1:N relationship.
+  expected:
+    behavior: answer
+    answer: First identify the relation S that represents the N‑side entity type, then include as a foreign
+      key in S the primary key of the relation T that represents the 1‑side entity type.
+    must_include:
+    - relation S
+    - foreign key
+    gold_source_ids:
+    - Database Lecture 3.pdf:p25
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p25
+    created_at: '2026-12-15T17:29:49.597577Z'
+  status: draft
+- id: sb-normal-8ddf7aaa
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes are listed for the Course relation?
+  expected:
+    behavior: answer
+    answer: 'Four attributes are listed: cid, fid, cname, and credit.'
+    must_include:
+    - cid, fid, cname, credit
+    gold_source_ids:
+    - Database Lecture 3.pdf:p25
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p25
+    created_at: '2026-12-15T17:29:49.597577Z'
+  status: draft
+- id: sb-normal-3dd70b38
+  category: normal
+  subtype: factual
+  input:
+    question: What is the name of the relation created to represent the participation entity types?
+  expected:
+    behavior: answer
+    answer: Enroll
+    must_include:
+    - Enroll
+    gold_source_ids:
+    - Database Lecture 3.pdf:p26
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p26
+    created_at: '2026-12-15T17:30:00.287761Z'
+  status: draft
+- id: sb-normal-43dba2e4
+  category: normal
+  subtype: multi_hop
+  input:
+    question: What forms the primary key of relation S?
+  expected:
+    behavior: answer
+    answer: The combination of the foreign key attributes (the primary keys of the participating entity
+      types) forms the primary key of S.
+    must_include:
+    - primary key of S
+    - foreign key attributes
+    gold_source_ids:
+    - Database Lecture 3.pdf:p26
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p26
+    created_at: '2026-12-15T17:30:00.287761Z'
+  status: draft
+- id: sb-normal-a0ac4cc4
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes does the relation Enroll contain?
+  expected:
+    behavior: answer
+    answer: 'Two attributes: sid and cid.'
+    must_include:
+    - sid, cid
+    gold_source_ids:
+    - Database Lecture 3.pdf:p26
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p26
+    created_at: '2026-12-15T17:30:00.287761Z'
+  status: draft
+- id: sb-normal-b15a1753
+  category: normal
+  subtype: factual
+  input:
+    question: What is the name of the new relation created to represent the n‑ary relationship?
+  expected:
+    behavior: answer
+    answer: The new relation is called 𝑆.
+    must_include:
+    - new relation 𝑆
+    - represent 𝑅 table
+    gold_source_ids:
+    - Database Lecture 3.pdf:p27
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p27
+    created_at: '2026-12-15T17:30:12.281223Z'
+  status: draft
+- id: sb-normal-c37d5d89
+  category: normal
+  subtype: factual
+  input:
+    question: From which design paradigm are generalization and specialization concepts derived?
+  expected:
+    behavior: answer
+    answer: They are taken from OO design.
+    must_include:
+    - OO design
+    gold_source_ids:
+    - Database Lecture 3.pdf:p28
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p28
+    created_at: '2026-12-15T17:30:25.953904Z'
+  status: draft
+- id: sb-normal-6abc7ca5
+  category: normal
+  subtype: multi_hop
+  input:
+    question: What does a subclass inherit from its superclass, and what optional attribute can it have?
+  expected:
+    behavior: answer
+    answer: A subclass inherits all attributes of the entity as a member of the superclass and may optionally
+      have distinct local attributes.
+    must_include:
+    - inherits all attributes
+    - distinct local attributes
+    gold_source_ids:
+    - Database Lecture 3.pdf:p28
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p28
+    created_at: '2026-12-15T17:30:25.953904Z'
+  status: draft
+- id: sb-normal-6dd2f302
+  category: normal
+  subtype: numeric
+  input:
+    question: What number is shown at the top of this page?
+  expected:
+    behavior: answer
+    answer: '28'
+    must_include:
+    - '28'
+    gold_source_ids:
+    - Database Lecture 3.pdf:p28
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p28
+    created_at: '2026-12-15T17:30:25.953904Z'
+  status: draft
+- id: sb-normal-ad9d532c
+  category: normal
+  subtype: factual
+  input:
+    question: What does "disjoint" mean in subclass relationships?
+  expected:
+    behavior: answer
+    answer: Disjoint means an entity belongs exclusively to only one subclass.
+    must_include:
+    - entity belongs exclusively to only one subclass
+    gold_source_ids:
+    - Database Lecture 3.pdf:p29
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p29
+    created_at: '2026-12-15T17:30:34.790368Z'
+  status: draft
+- id: sb-normal-41421cec
+  category: normal
+  subtype: numeric
+  input:
+    question: How many types of participation are described in the summary?
+  expected:
+    behavior: answer
+    answer: 'Two types: total participation and partial participation.'
+    must_include:
+    - total participation
+    - partial participation
+    gold_source_ids:
+    - Database Lecture 3.pdf:p29
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p29
+    created_at: '2026-12-15T17:30:34.790368Z'
+  status: draft
+- id: sb-normal-46ad4581
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Can an entity that overlaps subclasses still satisfy total participation, and why?
+  expected:
+    behavior: answer
+    answer: Yes, because overlap allows an entity to belong to more than one subclass, and total participation
+      only requires that an entity must belong to one of the lower-level entity sets, which is satisfied.
+    must_include:
+    - entity can belong to more than one subclass
+    - must belong to one of the lower-level entity sets
+    gold_source_ids:
+    - Database Lecture 3.pdf:p29
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p29
+    created_at: '2026-12-15T17:30:34.790368Z'
+  status: draft
+- id: sb-normal-1625088d
+  category: normal
+  subtype: factual
+  input:
+    question: What attributes are listed for the PartTimer relation in the approach where each subclass
+      includes all superclass attributes?
+  expected:
+    behavior: answer
+    answer: PartTimer(facId, lastname, firstname, rank, payRate)
+    must_include:
+    - PartTimer(facId, lastname, firstname, rank, payRate)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p30
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p30
+    created_at: '2026-12-15T17:30:45.047403Z'
+  status: draft
+- id: sb-normal-c89efa73
+  category: normal
+  subtype: multi_hop
+  input:
+    question: In the design that uses separate subclass tables without a superclass table, where is the
+      salary attribute stored for a full-time faculty member?
+  expected:
+    behavior: answer
+    answer: The salary attribute is stored in the FullTimer relation, which includes facId, lastname,
+      firstname, rank, and salary.
+    must_include:
+    - FullTimer(facId, lastname, firstname, rank, salary)
+    - No relation for superclass
+    gold_source_ids:
+    - Database Lecture 3.pdf:p30
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p30
+    created_at: '2026-12-15T17:30:45.047403Z'
+  status: draft
+- id: sb-normal-fbe4bf03
+  category: normal
+  subtype: numeric
+  input:
+    question: How many total relations are created in the approach that uses one superclass relation plus
+      one relation for each subclass?
+  expected:
+    behavior: answer
+    answer: 'Three relations are created: one Faculty relation and two subclass relations (PartTimer and
+      FullTimer).'
+    must_include:
+    - One relation for superclass, and one relation for each of the subclasses
+    gold_source_ids:
+    - Database Lecture 3.pdf:p30
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p30
+    created_at: '2026-12-15T17:30:45.047403Z'
+  status: draft
+- id: sb-normal-f0e1a530
+  category: normal
+  subtype: factual
+  input:
+    question: Which method requires a join with the superclass table to query subclass members?
+  expected:
+    behavior: answer
+    answer: The first method requires a join with the superclass table for queries about subclass members.
+    must_include:
+    - first method
+    - join with the superclass table
+    gold_source_ids:
+    - Database Lecture 3.pdf:p31
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p31
+    created_at: '2026-12-15T17:30:57.831298Z'
+  status: draft
+- id: sb-normal-77dc4a40
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Why is the second method unsuitable when subclasses overlap?
+  expected:
+    behavior: answer
+    answer: Because the second method handles subclass queries well but should not be used if the subclasses
+      are overlapping.
+    must_include:
+    - second method
+    - overlapping
+    gold_source_ids:
+    - Database Lecture 3.pdf:p31
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p31
+    created_at: '2026-12-15T17:30:57.831298Z'
+  status: draft
+- id: sb-normal-85db6429
+  category: normal
+  subtype: numeric
+  input:
+    question: How many methods are discussed in the tradeoffs section?
+  expected:
+    behavior: answer
+    answer: Three methods are discussed.
+    must_include:
+    - Three Methods
+    gold_source_ids:
+    - Database Lecture 3.pdf:p31
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p31
+    created_at: '2026-12-15T17:30:57.831298Z'
+  status: draft
+- id: sb-normal-6957da6a
+  category: normal
+  subtype: factual
+  input:
+    question: What type of key serves as the primary key for the union table?
+  expected:
+    behavior: answer
+    answer: A surrogate key serves as the primary key of the union table.
+    must_include:
+    - surrogate key
+    - primary key
+    gold_source_ids:
+    - Database Lecture 3.pdf:p32
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p32
+    created_at: '2026-12-15T17:31:04.130700Z'
+  status: draft
+- id: sb-normal-cf4b22d4
+  category: normal
+  subtype: multi_hop
+  input:
+    question: How do the individual superclass tables connect to the union table?
+  expected:
+    behavior: answer
+    answer: They use the surrogate key as a foreign key to connect to the union table.
+    must_include:
+    - surrogate key
+    - foreign key
+    - union
+    gold_source_ids:
+    - Database Lecture 3.pdf:p32
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p32
+    created_at: '2026-12-15T17:31:04.130700Z'
+  status: draft
+- id: sb-normal-ebfd9a6e
+  category: normal
+  subtype: numeric
+  input:
+    question: How many superclass tables are listed in the example?
+  expected:
+    behavior: answer
+    answer: 'Three superclass tables are listed: Bank, Company, and Person.'
+    must_include:
+    - Bank
+    - Company
+    - Person
+    gold_source_ids:
+    - Database Lecture 3.pdf:p32
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p32
+    created_at: '2026-12-15T17:31:04.130700Z'
+  status: draft
+- id: sb-normal-e851c3e6
+  category: normal
+  subtype: factual
+  input:
+    question: What is the heading of the section on this page?
+  expected:
+    behavior: answer
+    answer: Common Mistakes in E-R Diagrams
+    must_include:
+    - Common Mistakes in E-R Diagrams
+    gold_source_ids:
+    - Database Lecture 3.pdf:p34
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p34
+    created_at: '2026-12-15T17:31:19.720280Z'
+  status: draft
+- id: sb-normal-b44a9390
+  category: normal
+  subtype: multi_hop
+  input:
+    question: What does the page use to illustrate common mistakes in E-R diagrams?
+  expected:
+    behavior: answer
+    answer: It provides an example of erroneous E-R diagrams.
+    must_include:
+    - Common Mistakes in E-R Diagrams
+    - erroneous E-R diagrams
+    gold_source_ids:
+    - Database Lecture 3.pdf:p34
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p34
+    created_at: '2026-12-15T17:31:19.722035Z'
+  status: draft
+- id: sb-normal-a0336692
+  category: normal
+  subtype: factual
+  input:
+    question: What attribute is listed for Registered_Vehicle besides Vehicle_id?
+  expected:
+    behavior: answer
+    answer: plate_number
+    must_include:
+    - plate_number
+    gold_source_ids:
+    - Database Lecture 3.pdf:p36
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p36
+    created_at: '2026-12-15T17:31:30.805481Z'
+  status: draft
+- id: sb-normal-94c9b669
+  category: normal
+  subtype: multi_hop
+  input:
+    question: Which vehicle types have their Vehicle_id referencing the Registered_Vehicle relation?
+  expected:
+    behavior: answer
+    answer: Both Car and Truck reference Registered_Vehicle via their Vehicle_id attributes.
+    must_include:
+    - Car.Vehicle_id REFERENCES Registered_Vehicle
+    - Truck.Vehicle_id REFERENCES Registered_Vehicle
+    gold_source_ids:
+    - Database Lecture 3.pdf:p36
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p36
+    created_at: '2026-12-15T17:31:30.805481Z'
+  status: draft
+- id: sb-normal-b8969cfd
+  category: normal
+  subtype: factual
+  input:
+    question: What is a schema?
+  expected:
+    behavior: answer
+    answer: A schema is a structure of the table + a specification of the domains + any other restrictions
+      on possible values.
+    must_include:
+    - structure of the table
+    - a specification of the domains
+    gold_source_ids:
+    - Database Lecture 3.pdf:p37
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p37
+    created_at: '2026-12-15T17:31:36.149242Z'
+  status: draft
+- id: sb-normal-8c63c103
+  category: normal
+  subtype: multi_hop
+  input:
+    question: How does a relational database schema differ from a relational database instance?
+  expected:
+    behavior: answer
+    answer: A relational database schema is a collection of schemas, whereas a relational database instance
+      is a collection of tables, each having a distinct name.
+    must_include:
+    - collection of schemas
+    - collection of tables, each having a distinct name
+    gold_source_ids:
+    - Database Lecture 3.pdf:p37
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p37
+    created_at: '2026-12-15T17:31:36.149242Z'
+  status: draft
+- id: sb-normal-4a5fe1a0
+  category: normal
+  subtype: numeric
+  input:
+    question: How many attributes are listed for the Instructor relation?
+  expected:
+    behavior: answer
+    answer: 'The Instructor relation lists four attributes: ID, name, dept_name, and salary.'
+    must_include:
+    - Instructor (ID, name, dept_name, salary)
+    gold_source_ids:
+    - Database Lecture 3.pdf:p37
+  provenance:
+    generator: test_designer
+    model: openai/gpt-oss-120b
+    prompt_version: test_designer.normal@1.2.0
+    source_chunk_ids:
+    - Database Lecture 3.pdf:p37
+    created_at: '2026-12-15T17:31:36.149242Z'
+  status: draft
