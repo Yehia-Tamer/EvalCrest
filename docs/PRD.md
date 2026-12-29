@@ -5,7 +5,7 @@
 | **Product** | Evalcrest — a multi-agent QA system for LLM applications |
 | **Owner** | Yahia Tamer Nour |
 | **Status** | Draft v0.3 (M0 done; M1 in progress) |
-| **Last updated** | 2026-12-10 |
+| **Last updated** | 2026-12-29 |
 | **Related docs** | [Architecture.md](./Architecture.md) · [Agents.md](./Agents.md) · [Design.md](./Design.md) |
 
 ---
@@ -123,6 +123,9 @@ Phases follow the IBM RAG & Agentic AI certificate. Dates after the MVP are esti
   - M1 pieces done: YAML suites with content-hash versions, and the LLM layer (gateway with budget, schema validation, one retry and a timeout; an OpenAI-compatible provider; `evalcrest llm ping`, live-checked against both providers on 2026-12-09).
   - Cut from M1 to keep the date: the target registry (one target in settings; the authorization check stays and moves to M2 with the adversarial cases), StudyBuddy's corpus export (the corpus is read from a local folder, so the MVP doesn't need the export) and `/version` (moves to M3). Results go to a JSON file in M1; PostgreSQL storage lands before the MVP, which still requires it.
   - Available time: about 3 hours a day in the week of Dec 9–15, then revision and finals. M1 is now expected around Dec 16–17; the MVP moves to after the finals.
+- **2026-12-29, work paused for finals; distribution idea recorded.**
+  - Development is paused from Dec 19 until the finals end, around Jan 12, 2027. The M1 and MVP dates are re-planned when work resumes.
+  - Agensi, a marketplace for agent skills, invited Evalcrest to list as a skill. Nothing is committed: it is recorded as [open question 6](#15-open-questions) and revisited after the MVP.
 
 ### 6.1 MVP acceptance criteria
 
@@ -343,6 +346,13 @@ To be tested at grey-box and white-box level, StudyBuddy needs a few small, test
 3. **Judge independence.** *Resolved:* StudyBuddy generates with Gemini, Evalcrest generates test cases with GPT-OSS and judges with Nemotron, so no model grades its own family's output. Calibration also runs a second judge from another family on the same labels to measure any self-preference effect.
 4. **Multilingual.** Do StudyBuddy users ask questions in Arabic? If yes, `multilingual` edge cases move to P0.
 5. **Public demo.** Should a read-only sample report be hosted publicly for reviewers?
+6. **Distribution as an agent skill.** *Raised 2026-12-29; revisit after the MVP.* Agensi (agensi.io), a marketplace for SKILL.md agent skills, invited Evalcrest to list there. Listing is free; creators set a price (from $1) or offer the skill free, and keep 70% of each sale; skills run inside the buyer's agent through Agensi's MCP server. A listing could bring real users and a measured usage number, but it changes what Evalcrest is:
+   - **Not a skill yet.** Evalcrest is a Python application with providers, a corpus loader and storage. A listing needs either a cut-down skill (the test-design and judging method, run by the buyer's agent) or a skill that drives an installable Evalcrest CLI.
+   - **One target only.** Strangers would test their own apps, so the generic target adapter cut from M1 is a prerequisite.
+   - **Responsible testing.** A public tool must not hand adversarial tests to anyone ([§11](#11-responsible-testing-policy)). A listed version enforces authorization in code, or ships without adversarial suites at first.
+   - **Scope.** It conflicts with the non-goal "a single-owner tool" ([§3.2](#32-non-goals-through-v2)) and adds external users to [§4](#4-users). Listing means revising both.
+   - **Open with Agensi:** whether a skill can run its own scripts, how a skill calls the user's own API with authentication, and whether payouts reach creators in Egypt. Their stated audience (215,000+ monthly visitors, 40,000+ users, from their email) is unverified; their July 2026 announcement gave 50,000 monthly visitors and 3,000 registered users.
+   - *Current assumption:* no work before the MVP. If pursued, the first listing is free, to measure real use before charging.
 
 ---
 

@@ -489,6 +489,7 @@ For owner-led code, give a hint first and the full fix only if asked.
 - Update the relevant doc when behavior changes, or propose the update if the doc is owner-led.
 - Report every number with its method and sample size.
 - Flag milestone slips early (MVP: 2026-12-31). Suggest what to cut, never testing.
+- Hand mechanical work to a Haiku subagent, and only go deep yourself on hard thinking tasks.
 
 ## 18. Never
 
